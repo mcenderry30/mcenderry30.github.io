@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leigh McEnderry, AI Developer</title>
+<meta name="claude:search" content="A one-page digital resume and portfolio for an AI-assisted developer. It shows a dark, technical layout with a profile summary, project cards for a 3D jet combat game, Android apps and a live map, plus skills, work history and certifications. Also called a CV or developer portfolio site.">
+<meta name="description" content="Leigh McEnderry is an AI-assisted developer in Durban, South Africa. He builds Android apps, 3D web games and live-data tools, and holds the Google AI Professional Certificate plus 18 years of IT experience.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121821; --line:#1f2a36; --text:#e6edf3; --muted:#8b98a5;
+  --accent:#4ade80; --accent2:#38bdf8; --warn:#fbbf24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* header */
+header{padding:56px 0 36px;border-bottom:1px solid var(--line);background:
+  radial-gradient(600px 240px at 85% 0%,rgba(56,189,248,.12),transparent 70%),
+  radial-gradient(500px 220px at 0% 100%,rgba(74,222,128,.10),transparent 70%)}
+.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em}
+h1{font:700 clamp(36px,7vw,56px)/1.05 "Space Grotesk",sans-serif;margin:10px 0 8px;letter-spacing:-.02em}
+.role{font:500 clamp(18px,3.4vw,22px)/1.3 "Space Grotesk",sans-serif;color:var(--muted)}
+.role b{color:var(--text);font-weight:500}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.links a,.links span{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--text);background:var(--panel)}
+.links a:hover{border-color:var(--accent2);text-decoration:none}
+
+section{padding:40px 0;border-bottom:1px solid var(--line)}
+h2{font:700 13px/1 "JetBrains Mono",monospace;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:22px}
+h2::before{content:"// ";color:var(--muted)}
+.summary p{font-size:18px;max-width:72ch}
+.summary p+p{margin-top:12px;color:var(--muted);font-size:16px}
+
+/* projects */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:#2d3d4f;transform:translateY(-2px)}
+.card.feature{grid-column:1/-1;background:linear-gradient(135deg,#121821 0%,#0f1d22 100%)}
+.card h3{font:700 20px/1.2 "Space Grotesk",sans-serif}
+.status{font-size:12px;font-family:"JetBrains Mono",monospace;color:var(--muted)}
+.status i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--accent);vertical-align:1px}
+.status.wip i{background:var(--warn)}
+.card p{color:#c3ccd5;font-size:15px}
+.card ul{padding-left:18px;color:#c3ccd5;font-size:15px}
+.card li{margin:3px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.tags span{font:500 12px "JetBrains Mono",monospace;padding:3px 8px;border-radius:6px;background:#0b1118;border:1px solid var(--line);color:var(--accent2)}
+.cta{display:flex;gap:14px;flex-wrap:wrap;font-weight:600;font-size:14px}
+
+/* skills */
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.skills h4{font:600 15px "Space Grotesk",sans-serif;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+
+/* timeline */
+.job{display:grid;grid-template-columns:150px 1fr;gap:6px 22px;padding:14px 0}
+.job+.job{border-top:1px dashed var(--line)}
+.when{font:500 13px "JetBrains Mono",monospace;color:var(--muted);padding-top:3px}
+.job h3{font:700 18px/1.3 "Space Grotesk",sans-serif}
+.job .org{color:var(--accent2);font-weight:500}
+.job ul{padding-left:18px;margin-top:6px;color:#c3ccd5;font-size:15px}
+.certs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cert{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cert b{display:block;font-family:"Space Grotesk",sans-serif}
+.cert span{color:var(--muted);font-size:14px}
+
+footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
+
+@media (max-width:600px){
+  .job{grid-template-columns:1fr}
+  header{padding-top:40px}
+}
+@media print{
+  :root{--bg:#fff;--panel:#fff;--line:#ddd;--text:#111;--muted:#555;--accent:#0a7a3e;--accent2:#0b5fa5}
+  body{font-size:12px}
+  header{background:none;padding:10px 0 14px}
+  section{padding:14px 0;break-inside:avoid}
+  .card{break-inside:avoid;transform:none!important}
+  .card p,.card ul,.job ul{color:#222}
+  footer{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker mono">Durban, South Africa · Open to work</div>
+    <h1>Leigh McEnderry</h1>
+    <div class="role"><b>AI-Assisted Developer</b>, working towards AI Solutions Architect</div>
+    <div class="links">
+      <a href="https://github.com/mcenderry30">GitHub · mcenderry30</a>
+      <a href="https://revitabyte.co.za">revitabyte.co.za</a>
+      <a href="https://mcenderry30.github.io/JetDuel/">▶ Play Jet Duel</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="summary">
+  <h2>Profile</h2>
+  <p>I build working software with AI. I direct tools like Claude and Gemini to design, code, debug and ship Android apps, 3D games and live-data web tools, then test and refine them until they hold up in real use.</p>
+  <p>I have 18 years of hands-on IT work behind me: hardware repair, networking, end-user support and running my own tech-restoration business. That gives me the troubleshooting habits and user focus that AI-built software needs. I recently completed the Google AI Professional Certificate and am looking for a role building AI-powered products and solutions.</p>
+</section>
+
+<section>
+  <h2>Projects</h2>
+  <div class="grid">
+
+    <article class="card feature">
+      <div class="status"><i></i>Live · Playable in the browser</div>
+      <h3>Jet Duel: 3D jet combat game</h3>
+      <p>I built this as an offline replacement for a mobile dogfighting game whose servers shut down. It plays on phones, tablets and PCs with no install.</p>
+      <ul>
+        <li>30 detailed 3D aircraft models (F-22, F-35, Su-57, Rafale, Gripen and more), loaded from a data-driven manifest</li>
+        <li>AI bot pilots, five game modes, two-player split-screen and LAN play in the Android build</li>
+        <li>Carrier catapult launches, sinkable warships, missiles, flares and animated control surfaces</li>
+        <li>Open-licence 3D assets tracked with full attribution and licence terms</li>
+      </ul>
+      <div class="cta"><a href="https://mcenderry30.github.io/JetDuel/">▶ Play now</a><a href="https://github.com/mcenderry30/JetDuel">Source on GitHub →</a></div>
+      <div class="tags"><span>Three.js</span><span>WebGL</span><span>JavaScript</span><span>glTF</span><span>Game AI</span><span>Android</span></div>
+    </article>
+
+    <article class="card">
+      <div class="status wip"><i></i>In development</div>
+      <h3>Fold Reader</h3>
+      <p>An Android e-book reader with read-aloud, designed for foldable phones. The goal is to combine the best of Kindle, Moon+ Reader and Prestigio in one app.</p>
+      <ul>
+        <li>Text-to-speech read-aloud</li>
+        <li>Exploring AI voice cloning for custom narration voices</li>
+      </ul>
+      <div class="tags"><span>Android</span><span>TTS</span><span>AI Voice</span></div>
+    </article>
+
+    <article class="card">
+      <div class="status wip"><i></i>Preparing for Google Play</div>
+      <h3>Japan Field Manual</h3>
+      <p>An Android travel companion app for Japan. It's being readied as a paid release on the Google Play Store, with regional pricing for the US and South Africa.</p>
+      <div class="tags"><span>Android</span><span>Google Play</span><span>Product</span></div>
+    </article>
+
+    <article class="card">
+      <div class="status wip"><i></i>In development</div>
+      <h3>Lookout: live world map</h3>
+      <p>A phone-friendly live map that layers real-time ship, flight and satellite positions and public cameras onto one globe.</p>
+      <div class="tags"><span>Web</span><span>APIs</span><span>Real-time data</span><span>Maps</span></div>
+    </article>
+
+    <article class="card">
+      <div class="status"><i></i>Live</div>
+      <h3>RevitaByte website</h3>
+      <p>The site for my retro gaming and tech restoration business: refurbished consoles and laptops, repairs and nationwide delivery.</p>
+      <div class="cta"><a href="https://revitabyte.co.za">Visit site</a><a href="https://github.com/mcenderry30/RevitaByte">Source →</a></div>
+      <div class="tags"><span>HTML</span><span>CSS</span><span>Branding</span></div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>Skills</h2>
+  <div class="skills">
+    <div><h4>AI &amp; development</h4><div class="chips"><span>AI-assisted coding</span><span>Prompt engineering</span><span>Claude</span><span>Gemini</span><span>JavaScript</span><span>HTML / CSS</span><span>Three.js / WebGL</span><span>Android apps</span><span>Git &amp; GitHub</span><span>REST APIs</span></div></div>
+    <div><h4>IT &amp; infrastructure</h4><div class="chips"><span>Hardware repair &amp; upgrades</span><span>Networking</span><span>Windows &amp; macOS</span><span>End-user support</span><span>Troubleshooting</span><span>Console modding</span></div></div>
+    <div><h4>Design &amp; business</h4><div class="chips"><span>Graphic design</span><span>UI layout</span><span>Branding</span><span>Product pricing</span><span>Customer service</span><span>Running a small business</span></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Experience</h2>
+  <div class="job">
+    <div class="when">Present</div>
+    <div><h3>Founder · <span class="org">RevitaByte</span></h3>
+      <ul><li>Run a Durban retro gaming and tech restoration business: refurbishing consoles and laptops, repairs, and nationwide courier sales</li>
+      <li>Handle the website, branding, sourcing, repairs and customer support myself</li></ul></div>
+  </div>
+  <div class="job">
+    <div class="when">2008 – Present</div>
+    <div><h3>Freelance IT Technician</h3>
+      <ul><li>Diagnose, repair and upgrade PCs, laptops and networks for home and small-business clients</li></ul></div>
+  </div>
+  <div class="job">
+    <div class="when">2015 – Present</div>
+    <div><h3>Freelance Graphic Designer</h3>
+      <ul><li>Design logos, branding and marketing material for clients</li></ul></div>
+  </div>
+  <div class="job">
+    <div class="when">2012 – 2021</div>
+    <div><h3>Buyer · <span class="org">Cash Converters</span></h3>
+      <ul><li>Assessed, tested and valued electronics and consumer goods for purchase and resale</li>
+      <li>Provided informal in-store IT support for staff and systems</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Certifications</h2>
+  <div class="certs">
+    <div class="cert"><b>Google AI Professional Certificate</b><span>Google · Coursera · 2026</span></div>
+    <div class="cert"><b>CompTIA A+</b><span>Hardware &amp; operating systems</span></div>
+    <div class="cert"><b>CompTIA Network+</b><span>Networking</span></div>
+  </div>
+</section>
+
+</main>
+
+<footer>© 2026 Leigh McEnderry · <a href="https://github.com/mcenderry30">github.com/mcenderry30</a></footer>
+</body>
+</html>
