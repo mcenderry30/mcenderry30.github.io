@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Japan Field Manual preview | FIELD MANUAL — OPERATION: NIHON</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Staatliches&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E9DFC8;
+    --paper-dark:#DFD3B6;
+    --ink:#2B2620;
+    --ink-soft:#4A4237;
+    --stamp-red:#BC002D;
+    --stamp-red-soft:rgba(188,0,45,.85);
+    --tape:#C9B98F;
+    --line:rgba(43,38,32,.28);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.35), transparent 55%),
+      radial-gradient(ellipse at 85% 90%, rgba(120,95,50,.12), transparent 50%),
+      repeating-linear-gradient(0deg, transparent 0 3px, rgba(120,100,60,.02) 3px 4px);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    line-height:1.55;
+  }
+  .jp{font-family:'Noto Sans JP',sans-serif}
+
+  .manual{max-width:880px;margin:0 auto;padding:28px 20px 80px}
+
+  /* ============ COVER ============ */
+  header{
+    border:3px double var(--ink);
+    padding:44px 30px 38px;
+    position:relative;
+    text-align:center;
+    margin-bottom:44px;
+    background:rgba(255,255,255,.18);
+  }
+  .eyes-only{
+    font-family:'Special Elite',monospace;
+    letter-spacing:.35em;
+    font-size:.75rem;
+    color:var(--ink-soft);
+  }
+  h1{
+    font-family:'Staatliches',sans-serif;
+    font-size:clamp(2.4rem,7vw,4.2rem);
+    letter-spacing:.06em;
+    line-height:1.05;
+    margin:14px 0 4px;
+  }
+  .subtitle{
+    font-family:'Special Elite',monospace;
+    font-size:.95rem;
+    color:var(--ink-soft);
+  }
+  .dossier-meta{
+    display:flex;justify-content:center;gap:26px;flex-wrap:wrap;
+    margin-top:22px;font-size:.72rem;letter-spacing:.12em;color:var(--ink-soft);
+    border-top:1px solid var(--line);padding-top:14px;
+  }
+  .stamp{
+    position:absolute;top:14px;right:16px;
+    border:3px solid var(--stamp-red);
+    color:var(--stamp-red);
+    font-family:'Staatliches',sans-serif;
+    font-size:1.15rem;letter-spacing:.22em;
+    padding:4px 12px;transform:rotate(8deg);
+    opacity:.85;
+  }
+  .hanko{
+    position:absolute;bottom:16px;left:20px;
+    width:64px;height:64px;border-radius:50%;
+    border:3px solid var(--stamp-red);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--stamp-red);
+    font-family:'Noto Sans JP',sans-serif;font-weight:700;font-size:1.3rem;
+    transform:rotate(-11deg);opacity:.8;
+    writing-mode:vertical-rl;
+  }
+
+  /* ============ NAV ============ */
+  nav{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+    gap:8px;margin-bottom:46px;
+  }
+  nav a{
+    display:block;border:1.5px solid var(--ink);
+    padding:9px 12px;text-decoration:none;color:var(--ink);
+    font-size:.72rem;letter-spacing:.14em;
+    background:rgba(255,255,255,.22);
+    transition:background .15s,color .15s;
+  }
+  nav a:hover,nav a:focus-visible{background:var(--ink);color:var(--paper);outline:none}
+  nav a span{color:var(--stamp-red);font-weight:600;margin-right:6px}
+
+  /* ============ SECTIONS ============ */
+  section{margin-bottom:56px}
+  .sec-head{
+    display:flex;align-items:baseline;gap:14px;
+    border-bottom:2.5px solid var(--ink);
+    padding-bottom:8px;margin-bottom:6px;flex-wrap:wrap;
+  }
+  .sec-head h2{
+    font-family:'Staatliches',sans-serif;
+    font-size:1.75rem;letter-spacing:.08em;
+  }
+  .sec-code{
+    font-family:'Special Elite',monospace;
+    color:var(--stamp-red);font-size:.8rem;letter-spacing:.2em;
+  }
+  .sec-brief{
+    font-family:'Special Elite',monospace;
+    font-size:.82rem;color:var(--ink-soft);
+    margin-bottom:20px;
+  }
+
+  /* ============ PHRASE ENTRIES ============ */
+  .entry{
+    border:1px solid var(--line);
+    border-left:4px solid var(--ink);
+    background:rgba(255,255,255,.28);
+    padding:14px 16px 12px;
+    margin-bottom:12px;
+    position:relative;
+  }
+  .entry.critical{border-left-color:var(--stamp-red)}
+  .entry .en{
+    font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:6px;
+  }
+  .entry .ja{
+    font-size:1.35rem;font-weight:700;line-height:1.35;
+  }
+  .entry .romaji{
+    font-size:.95rem;color:var(--stamp-red);font-weight:500;
+    margin-top:2px;
+  }
+  .entry .note{
+    margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);
+    font-size:.8rem;color:var(--ink-soft);
+  }
+  .entry .note::before{
+    content:"FIELD NOTE ▸ ";
+    font-size:.65rem;letter-spacing:.15em;color:var(--ink);font-weight:600;
+  }
+  .tag{
+    position:absolute;top:10px;right:12px;
+    font-size:.6rem;letter-spacing:.2em;
+    border:1px solid var(--stamp-red);color:var(--stamp-red);
+    padding:1px 7px;transform:rotate(2deg);
+  }
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid-2{grid-template-columns:1fr}}
+
+  /* ============ TABLES (decoder) ============ */
+  table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.25);font-size:.88rem}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{
+    background:var(--ink);color:var(--paper);
+    font-family:'Staatliches',sans-serif;font-weight:400;
+    letter-spacing:.12em;font-size:.85rem;
+  }
+  td .jp{font-size:1.15rem;font-weight:700}
+  td .r{color:var(--stamp-red);font-size:.8rem;display:block}
+
+  /* ============ RULES OF ENGAGEMENT ============ */
+  .roe{list-style:none}
+  .roe li{
+    padding:10px 0 10px 34px;position:relative;
+    border-bottom:1px dashed var(--line);font-size:.88rem;
+  }
+  .roe li::before{
+    content:"§";position:absolute;left:6px;top:9px;
+    color:var(--stamp-red);font-family:'Staatliches',sans-serif;font-size:1.1rem;
+  }
+  .roe b{letter-spacing:.05em}
+
+  .callout{
+    border:2px solid var(--stamp-red);
+    padding:16px 18px;margin:18px 0;
+    background:rgba(188,0,45,.05);
+  }
+  .callout .co-label{
+    font-family:'Staatliches',sans-serif;color:var(--stamp-red);
+    letter-spacing:.2em;font-size:.95rem;margin-bottom:6px;
+  }
+  .callout p{font-size:.85rem}
+  .callout .big{font-size:1.6rem;font-weight:700;font-family:'Noto Sans JP',sans-serif}
+
+  .src-list{list-style:none;margin:10px 0 4px}
+  .src-list li{
+    padding:9px 0 9px 22px;position:relative;
+    border-bottom:1px dashed var(--line);font-size:.85rem;
+  }
+  .src-list li:last-child{border-bottom:none}
+  .src-list li::before{
+    content:"→";position:absolute;left:0;top:9px;
+    color:var(--stamp-red);font-weight:700;
+  }
+  .src-list a{
+    color:var(--stamp-red);font-weight:700;text-decoration:none;
+    font-family:'IBM Plex Mono',monospace;letter-spacing:.01em;
+    border-bottom:1px solid rgba(188,0,45,.4);
+  }
+  .src-list a:hover{border-bottom-color:var(--stamp-red)}
+
+  .map-official{
+    margin-top:4px;font-size:.72rem;color:var(--ink-soft);
+    letter-spacing:.02em;
+  }
+  .map-official a{
+    color:var(--stamp-red);font-weight:700;text-decoration:none;
+    font-family:'IBM Plex Mono',monospace;
+    border-bottom:1px solid rgba(188,0,45,.4);
+  }
+  .map-official a:hover{border-bottom-color:var(--stamp-red)}
+
+  footer{
+    margin-top:70px;border-top:3px double var(--ink);
+    padding-top:18px;text-align:center;
+    font-family:'Special Elite',monospace;
+    font-size:.75rem;color:var(--ink-soft);letter-spacing:.12em;
+  }
+  footer .burn{color:var(--stamp-red);margin-top:6px}
+
+  /* ============ RAIL MAPS & STEPS ============ */
+  .steps{list-style:none;counter-reset:step}
+  .steps li{
+    counter-increment:step;
+    position:relative;padding:12px 14px 12px 58px;
+    border:1px solid var(--line);border-left:4px solid var(--stamp-red);
+    background:rgba(255,255,255,.28);margin-bottom:10px;font-size:.88rem;
+  }
+  .steps li::before{
+    content:counter(step);
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    width:32px;height:32px;border-radius:50%;
+    border:2.5px solid var(--stamp-red);color:var(--stamp-red);
+    font-family:'Staatliches',sans-serif;font-size:1.15rem;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--paper);
+  }
+  .steps b{letter-spacing:.03em}
+  .map-card{
+    border:1.5px solid var(--ink);
+    background:rgba(255,255,255,.4);
+    padding:16px;margin:16px 0;
+  }
+  .map-card h3{
+    font-family:'Staatliches',sans-serif;letter-spacing:.1em;
+    font-size:1.15rem;margin-bottom:2px;
+  }
+  .map-card .map-sub{
+    font-family:'Special Elite',monospace;font-size:.72rem;
+    color:var(--ink-soft);margin-bottom:10px;
+  }
+  .map-card svg{width:100%;height:auto;display:block}
+  .map-card .map-note{
+    margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);
+    font-size:.78rem;color:var(--ink-soft);
+  }
+  .strip-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0 8px}
+  .strip-wrap svg{display:block;height:auto;max-width:none}
+  .strip-hint{font-size:.6rem;letter-spacing:.2em;color:var(--ink-soft);text-align:right;margin:2px 0}
+  .linebox{display:inline-flex;align-items:center;gap:6px;margin:2px 10px 2px 0;white-space:nowrap}
+  .linedot{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:.62rem;font-weight:700;font-family:'IBM Plex Mono',monospace}
+
+  /* ===== LIVE RAIL CLOCKS ===== */
+  .railboard{
+    margin:14px 0 4px;padding:12px 14px;
+    background:#14110C;border:1px solid var(--line);border-left:4px solid #FFB000;
+    color:#FFB000;font-family:'IBM Plex Mono',monospace;
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;
+  }
+  .railboard .rb-label{font-size:.68rem;letter-spacing:.18em;color:#8C7B55;display:block;width:100%}
+  .railboard .rb-clock{font-size:1.9rem;font-weight:700;letter-spacing:.06em;text-shadow:0 0 8px rgba(255,176,0,.35)}
+  .railboard .rb-clock small{font-size:.8rem;font-weight:400;color:#B89A5A;margin-left:6px}
+  .railboard .rb-date{font-size:.78rem;color:#B89A5A}
+  .railboard .rb-status{font-size:.8rem;width:100%;color:#3AD06A}
+  .railboard .rb-status.warn{color:#FF5A48}
+  .railboard .rb-sync{font-size:.62rem;color:#6E6046;width:100%;letter-spacing:.1em}
+  .railboard.mini{
+    margin:8px 0 4px;padding:8px 12px;gap:4px 16px;border-left-width:3px;
+  }
+  .railboard.mini .rb-label{font-size:.62rem}
+  .railboard.mini .rb-clock{font-size:1.15rem}
+  .railboard.mini .rb-status{font-size:.74rem}
+
+  /* ============ AREA ATTRACTIONS CARDS ============ */
+  .map-card.attractions{border-left:4px solid var(--stamp-red)}
+  .attr-grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:4px 18px;margin-top:8px;
+  }
+  .attr-col .attr-h{
+    font-family:'Staatliches',sans-serif;letter-spacing:.14em;
+    font-size:.82rem;color:var(--stamp-red);margin-bottom:4px;
+  }
+  .attr-col ul{list-style:none;padding:0;margin:0}
+  .attr-col li{
+    font-size:.8rem;line-height:1.4;padding:5px 0 5px 24px;position:relative;
+    border-bottom:1px dashed var(--line);
+  }
+  .attr-col li:last-child{border-bottom:none}
+  .attr-col li .ic{position:absolute;left:0;top:5px;font-size:1rem;line-height:1}
+  .lclk{
+    display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:1px 8px;
+    background:#14110C;border:1px solid rgba(43,38,32,.45);border-radius:3px;
+    font-family:'IBM Plex Mono',monospace;font-size:.7rem;line-height:1.6;
+    color:#FFB000;vertical-align:1px;
+  }
+  .lclk .lclk-next{color:#3AD06A}
+  .lclk.shuuden .lclk-next{color:#FF5A48;font-weight:700}
+  .lclk.closed{color:#6E6046}
+  .lclk.closed .lclk-next{color:#6E6046}
+  .lclk .blink{animation:lclkblink 1s steps(1) infinite}
+  @keyframes lclkblink{50%{opacity:0}}
+  @media (prefers-reduced-motion: reduce){.lclk .blink{animation:none}}
+
+  /* ============ LIVE NEWS FEED ============ */
+  .newsboard{
+    margin:10px 0 4px;padding:12px 14px;
+    background:#14110C;border:1px solid var(--line);border-left:4px solid #3AD06A;
+    color:#E9DFC8;font-family:'IBM Plex Mono',monospace;
+  }
+  .newsboard .nb-label{font-size:.68rem;letter-spacing:.18em;color:#8C7B55;display:block;margin-bottom:8px}
+  .newsboard .nb-list{list-style:none;margin:0;padding:0}
+  .newsboard .nb-list li{
+    padding:7px 0;border-bottom:1px dashed rgba(140,123,85,.35);
+    font-size:.82rem;line-height:1.4;
+  }
+  .newsboard .nb-list li:last-child{border-bottom:none}
+  .newsboard .nb-list a{color:#FFB000;text-decoration:none;font-weight:600}
+  .newsboard .nb-list a:hover{text-decoration:underline}
+  .newsboard .nb-time{color:#6E6046;font-size:.68rem;display:block;margin-top:2px;letter-spacing:.04em}
+  .newsboard .nb-sync{font-size:.62rem;color:#6E6046;letter-spacing:.1em;display:block;margin-top:8px}
+  .newsboard .nb-err{color:#FF5A48}
+
+  /* ============ BAMBOO SCROLLBAR ============ */
+  html{
+    scrollbar-width:auto;
+    scrollbar-color:#5A8A3C #EFE7D2;
+  }
+  ::-webkit-scrollbar{width:18px}
+  ::-webkit-scrollbar-track{
+    background:linear-gradient(90deg,#E3D8BC,#F1EAD6 50%,#E3D8BC);
+    border-left:1px solid var(--line);
+  }
+  ::-webkit-scrollbar-thumb{
+    /* bamboo pole: green culm with lighter sheen + dark node rings */
+    background:
+      repeating-linear-gradient(
+        180deg,
+        transparent 0 52px,
+        rgba(30,60,20,.55) 52px 55px,   /* node ring */
+        rgba(210,235,180,.55) 55px 57px, /* highlight under node */
+        transparent 57px 60px
+      ),
+      linear-gradient(90deg,#3E6B2A 0%,#6FA34A 22%,#9CC86F 45%,#6FA34A 70%,#33591F 100%);
+    border-radius:9px;
+    border:2px solid #2C4A1B;
+    min-height:80px;
+  }
+  ::-webkit-scrollbar-thumb:hover{
+    background:
+      repeating-linear-gradient(
+        180deg,
+        transparent 0 52px,
+        rgba(30,60,20,.6) 52px 55px,
+        rgba(220,240,190,.65) 55px 57px,
+        transparent 57px 60px
+      ),
+      linear-gradient(90deg,#4A7C33 0%,#7DB257 22%,#AAD37E 45%,#7DB257 70%,#3E6B2A 100%);
+  }
+
+  /* ============ COLOR-CODED TOY-TRAIN SCROLLBARS (per-line strip maps) ============
+     The native OS scrollbar can't be styled consistently (Firefox especially
+     ignores most of this), so each strip-wrap gets its native scrollbar
+     hidden and a custom "train-scrollbar" control built from real HTML
+     underneath instead — this renders identically in every browser.
+     Colors come from --tclr/--tclr-lt/--tclr-dk custom properties set on
+     each .train-scrollbar element, so one rule set drives every line. */
+  .strip-wrap{scrollbar-width:none}
+  .strip-wrap::-webkit-scrollbar{display:none}
+
+  .train-scrollbar{
+    display:flex;align-items:center;gap:8px;
+    margin:2px 0 4px;user-select:none;
+  }
+  .train-arrow{
+    flex:0 0 auto;width:22px;height:22px;padding:0;
+    border:none;background:none;cursor:pointer;
+    font-size:.85rem;line-height:1;
+    color:var(--tclr-dk,#2C4A1B);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s;
+  }
+  .train-arrow:hover{transform:scale(1.25)}
+  .train-arrow:active{transform:scale(.95)}
+  .train-track{
+    position:relative;flex:1 1 auto;height:30px;cursor:pointer;
+  }
+  .train-track::before{
+    content:"";position:absolute;left:0;right:0;top:50%;
+    height:3px;transform:translateY(-50%);
+    background:repeating-linear-gradient(90deg,#8C7B55 0 7px,transparent 7px 16px);
+  }
+  .train-thumb{
+    position:absolute;top:3px;height:calc(100% - 6px);min-width:58px;
+    cursor:grab;
+    /* tapered nose cone at both ends, so it reads as a bullet train
+       whichever way it's "facing" along the rail */
+    clip-path:polygon(0% 50%, 11% 8%, 89% 8%, 100% 50%, 89% 92%, 11% 92%);
+    filter:drop-shadow(0 2px 3px rgba(43,38,32,.35));
+    background:
+      /* cabin windows: a band of pale blue-glass strips near the top */
+      repeating-linear-gradient(90deg, rgba(255,255,255,.95) 0 8px, rgba(140,180,220,.92) 8px 19px) 0 16% / 19px 28% repeat-x,
+      /* bold line-color racing stripe */
+      linear-gradient(180deg, transparent 0% 55%, var(--tclr-dk,#2C4A1B) 55% 59%, var(--tclr,#6FA34A) 59% 78%, transparent 78% 100%),
+      /* white/silver Shinkansen body */
+      linear-gradient(180deg,#FCF9EF 0%,#EEE7D3 55%,#DCD2B6 100%);
+  }
+  .train-thumb::after{
+    /* diagonal glass-shine highlight */
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(115deg, rgba(255,255,255,.55) 0 10%, transparent 13% 100%);
+  }
+  .train-thumb:active{cursor:grabbing}
+  .train-thumb:hover{filter:drop-shadow(0 2px 3px rgba(43,38,32,.35)) brightness(1.05)}
+
+  .train-scrollbar.tc-ginza{--tclr:#F39700;--tclr-lt:#FFC569;--tclr-dk:#7A4B00}
+  .train-scrollbar.tc-marunouchi{--tclr:#F62E36;--tclr-lt:#FF8A8E;--tclr-dk:#7A0F14}
+  .train-scrollbar.tc-midosuji{--tclr:#E5171F;--tclr-lt:#FF7A80;--tclr-dk:#750A0E}
+  .train-scrollbar.tc-karasuma{--tclr:#1DA750;--tclr-lt:#7EDDA0;--tclr-dk:#0A5E29}
+  .train-scrollbar.tc-tozai{--tclr:#D9333F;--tclr-lt:#FF8A93;--tclr-dk:#711119}
+  .train-scrollbar.tc-kuko{--tclr:#F08300;--tclr-lt:#FFB965;--tclr-dk:#8A4D00}
+  .train-scrollbar.tc-namboku{--tclr:#008542;--tclr-lt:#5FCB93;--tclr-dk:#00461F}
+  .train-scrollbar.tc-minatomirai{--tclr:#16166B;--tclr-lt:#6C6CB8;--tclr-dk:#0A0A38}
+  .train-scrollbar.tc-higashiyama{--tclr:#F2BE00;--tclr-lt:#FFE375;--tclr-dk:#8C6900}
+  .train-scrollbar.tc-hiroshima{--tclr:#3A7D44;--tclr-lt:#8FC198;--tclr-dk:#1F4524}
+
+  /* ============ BACK TO TOP ============ */
+  #toTop{
+    position:fixed;bottom:26px;right:30px;z-index:99;
+    width:64px;height:64px;border-radius:50%;
+    border:3px solid var(--stamp-red);
+    background:var(--paper);
+    color:var(--stamp-red);
+    font-family:'Noto Sans JP',sans-serif;font-weight:700;
+    font-size:.95rem;line-height:1.15;
+    cursor:pointer;
+    box-shadow:0 3px 10px rgba(43,38,32,.35);
+    transform:rotate(-8deg);
+    opacity:0;visibility:hidden;
+    transition:opacity .25s,visibility .25s,transform .15s;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  }
+  #toTop .arrow{font-size:1.1rem;line-height:1}
+  #toTop .lbl{font-size:.62rem;letter-spacing:.08em;font-family:'IBM Plex Mono',monospace;font-weight:600}
+  #toTop.show{opacity:.92;visibility:visible}
+  #toTop:hover,#toTop:focus-visible{
+    transform:rotate(0deg) scale(1.07);
+    background:var(--stamp-red);color:var(--paper);
+    outline:none;
+  }
+  @media (prefers-reduced-motion: reduce){
+    #toTop{transition:none;transform:none}
+    #toTop:hover{transform:none}
+  }
+
+  @media print{
+    #toTop{display:none}
+    body{background:#fff}
+    nav{display:none}
+    .entry,.callout{break-inside:avoid}
+  }
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+  /* ================================================================
+     DESIGN LAYER v8 — ANIMATED JAPANESE FIELD-DOSSIER
+     fluid proportion · motion · washi & rail motifs
+     ================================================================ */
+  :root{
+    --yama:#6B8E23; --yama-bright:#9ACD32;
+    --sakura:#F2B7C6;
+    --railbar-h:52px;
+    --seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' viewBox='0 0 56 28'%3E%3Cg fill='none' stroke='%23BC002D' stroke-opacity='.28' stroke-width='1.4'%3E%3Ccircle cx='0' cy='28' r='26'/%3E%3Ccircle cx='0' cy='28' r='19'/%3E%3Ccircle cx='0' cy='28' r='12'/%3E%3Ccircle cx='56' cy='28' r='26'/%3E%3Ccircle cx='56' cy='28' r='19'/%3E%3Ccircle cx='56' cy='28' r='12'/%3E%3Ccircle cx='28' cy='42' r='26'/%3E%3Ccircle cx='28' cy='42' r='19'/%3E%3Ccircle cx='28' cy='42' r='12'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* --- fluid proportion system --- */
+  body{font-size:clamp(13.5px, 1.1vw + 9px, 15.5px)}
+  .manual{max-width:920px;padding:clamp(14px,3.5vw,30px) clamp(12px,3.5vw,24px) 90px}
+  section{margin-bottom:clamp(40px,7vw,64px); position:relative; scroll-margin-top:calc(var(--railbar-h) + 14px)}
+  .sec-head h2{font-size:clamp(1.35rem, 1rem + 1.8vw, 1.8rem)}
+  .railboard .rb-clock{font-size:clamp(1.35rem, 4.5vw, 1.9rem)}
+  h1{margin-top:18px}
+
+  /* --- kanji section watermarks --- */
+  section[data-kanji]::before{
+    content:attr(data-kanji);
+    position:absolute; top:-18px; right:-4px; z-index:-1;
+    font-family:'Noto Sans JP',sans-serif; font-weight:700;
+    font-size:clamp(4.5rem, 13vw, 7.5rem); line-height:1;
+    color:rgba(188,0,45,.07);
+    pointer-events:none; user-select:none;
+  }
+
+  /* --- header: hinomaru sunrise, waves, vertical ribbons --- */
+  header{overflow:hidden}
+  header > *{position:relative; z-index:2}
+  .sun{
+    position:absolute; z-index:1; left:50%; top:52%;
+    width:min(46vw,330px); aspect-ratio:1/1; border-radius:50%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle, rgba(188,0,45,.17) 0 58%, rgba(188,0,45,.09) 66%, transparent 72%);
+    pointer-events:none;
+  }
+  .waveband{
+    position:absolute; z-index:1; left:0; right:0; bottom:0; height:30px;
+    background-image:var(--seigaiha); background-size:56px 28px; background-repeat:repeat-x; background-position:bottom left;
+    opacity:.55; pointer-events:none;
+    -webkit-mask-image:linear-gradient(to top,#000 60%,transparent);
+            mask-image:linear-gradient(to top,#000 60%,transparent);
+  }
+  .vribbon{
+    position:absolute; z-index:1; top:50%; transform:translateY(-50%);
+    writing-mode:vertical-rl; text-orientation:upright;
+    font-family:'Noto Sans JP',sans-serif; font-size:.72rem; letter-spacing:.5em;
+    color:var(--ink-soft); opacity:.55; pointer-events:none;
+  }
+  .vribbon.l{left:14px}
+  .vribbon.r{right:14px}
+  @media(max-width:620px){.vribbon{display:none}}
+  .petals{position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none}
+  .petal{
+    position:absolute; top:-24px; width:12px; height:12px;
+    background:linear-gradient(135deg, var(--sakura), #E88AA4);
+    border-radius:74% 6% 74% 6%;
+    opacity:0;
+  }
+
+  /* --- sticky rail bar (station-strip nav + scroll train) --- */
+  #railbar{
+    position:fixed; top:0; left:0; right:0; z-index:80;
+    background:rgba(233,223,200,.93);
+    -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
+    border-bottom:1.5px solid var(--ink);
+    transform:translateY(-102%);
+    transition:transform .32s ease;
+  }
+  #railbar.show{transform:none}
+  .railbar-in{
+    max-width:920px; margin:0 auto;
+    display:flex; align-items:center; gap:12px;
+    padding:7px clamp(10px,3vw,16px) 11px; height:var(--railbar-h);
+  }
+  #rb-now{
+    font-family:'Staatliches',sans-serif; font-size:.92rem; letter-spacing:.1em;
+    white-space:nowrap; color:var(--ink); flex:0 1 auto; min-width:0;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  #rb-now b{color:var(--stamp-red); font-weight:400; margin-right:6px}
+  .rail-chips{
+    display:flex; gap:6px; margin-left:auto;
+    overflow-x:auto; -webkit-overflow-scrolling:touch;
+    scrollbar-width:none; padding:2px;
+  }
+  .rail-chips::-webkit-scrollbar{display:none}
+  .rail-chip{
+    flex:0 0 auto; width:27px; height:27px; border-radius:50%;
+    border:2px solid var(--ink); background:rgba(255,255,255,.5);
+    color:var(--ink); text-decoration:none;
+    font-family:'IBM Plex Mono',monospace; font-size:.6rem; font-weight:600;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .16s ease, background .16s, border-color .16s, color .16s;
+  }
+  .rail-chip:hover,.rail-chip:focus-visible{transform:translateY(-2px); outline:none; border-color:var(--stamp-red); color:var(--stamp-red)}
+  .rail-chip.active{background:var(--stamp-red); border-color:var(--stamp-red); color:#fff; transform:scale(1.12)}
+  .rail-track{
+    position:absolute; left:0; right:0; bottom:-1.5px; height:3.5px;
+    background:linear-gradient(90deg, var(--yama-bright) calc(var(--prog,0)*100%), rgba(43,38,32,.18) 0);
+  }
+  #rb-train{
+    position:absolute; bottom:0; left:calc(var(--prog,0)*100%);
+    transform:translate(-92%,26%); width:34px; height:15px;
+    filter:drop-shadow(0 1px 1px rgba(43,38,32,.35));
+    transition:left .08s linear;
+  }
+
+  /* --- micro-interactions --- */
+  @media(hover:hover){
+    .entry, .map-card, .callout{transition:transform .18s ease, box-shadow .18s ease, border-left-color .18s ease}
+    .entry:hover{transform:translateY(-2px); box-shadow:0 7px 16px rgba(43,38,32,.13); border-left-color:var(--stamp-red)}
+    .map-card:hover{box-shadow:0 7px 18px rgba(43,38,32,.12)}
+    nav a{transition:background .15s,color .15s,transform .15s}
+    nav a:hover{transform:translateY(-2px)}
+    .linebox:hover .linedot{transform:scale(1.15)}
+    .linedot{transition:transform .16s ease}
+  }
+
+  /* --- responsive hardening --- */
+  .tbl-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; margin:2px 0}
+  .tbl-hint{display:none; font-size:.6rem; letter-spacing:.2em; color:var(--ink-soft); text-align:right; margin:2px 0 6px}
+  @media(max-width:600px){.tbl-hint{display:block}}
+  .tbl-wrap table{min-width:540px}
+  @media(max-width:640px){
+    .linebox{white-space:normal; flex-wrap:wrap; max-width:100%; row-gap:4px}
+    .lclk{white-space:nowrap}
+    .sec-head{gap:4px 14px}
+    .stamp{font-size:.9rem; padding:3px 9px; top:10px; right:10px}
+    .hanko{width:52px;height:52px;font-size:1.05rem;bottom:10px;left:12px}
+    .dossier-meta{gap:8px 18px}
+  }
+
+  footer{
+    position:relative; padding-top:44px;
+    border-top:none;
+  }
+  footer::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:28px;
+    background-image:var(--seigaiha); background-size:56px 28px; background-repeat:repeat-x;
+    opacity:.5;
+  }
+
+  /* --- motion (only when welcome) --- */
+  @media (prefers-reduced-motion: no-preference){
+    .sun{animation:sunrise 2s ease-out both, sunbreathe 8s ease-in-out 2s infinite}
+    @keyframes sunrise{from{transform:translate(-50%,-8%) scale(.82); opacity:0} to{transform:translate(-50%,-50%) scale(1); opacity:1}}
+    @keyframes sunbreathe{50%{transform:translate(-50%,-50%) scale(1.045)}}
+    .waveband{animation:wavedrift 26s linear infinite}
+    @keyframes wavedrift{to{background-position:bottom left -112px}}
+    .petal{animation:petalfall var(--pd,9s) linear var(--pdel,0s) infinite}
+    @keyframes petalfall{
+      0%{transform:translate(0,-20px) rotate(0deg); opacity:0}
+      8%{opacity:.75}
+      50%{transform:translate(var(--psway,26px),160px) rotate(200deg)}
+      92%{opacity:.6}
+      100%{transform:translate(calc(var(--psway,26px)*.4),340px) rotate(380deg); opacity:0}
+    }
+    header .stamp{animation:stampin .5s cubic-bezier(.2,1.6,.4,1) .5s both}
+    @keyframes stampin{from{transform:rotate(8deg) scale(2.4); opacity:0} to{transform:rotate(8deg) scale(1); opacity:.85}}
+    .sec-head{border-bottom-color:transparent; position:relative; width:100%}
+    .sec-head::after{
+      content:""; position:absolute; left:0; right:0; bottom:-2.5px; height:2.5px;
+      background:linear-gradient(90deg, var(--stamp-red) 0 46px, var(--ink) 46px);
+      transform:scaleX(0); transform-origin:left;
+      transition:transform .8s cubic-bezier(.25,.8,.3,1);
+    }
+    section.inview .sec-head::after{transform:scaleX(1)}
+    .rv{opacity:0; transform:translateY(14px); transition:opacity .55s ease, transform .55s ease; transition-delay:var(--rvd,0s)}
+    .rv.inview{opacity:1; transform:none}
+  }
+
+  /* ================================================================
+     REFINEMENT LAYER v9 — true weights · no-overlap · rhythm ·
+     PRONUNCIATION SEALS (Web Speech, device Japanese voice)
+     ================================================================ */
+
+  /* -- honest letterweights: every weight used is now actually loaded
+        (Plex Mono 700 added); never let the browser fake a bold/light -- */
+  html{font-synthesis:none}
+  body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+  b,strong{font-weight:700}
+
+  /* -- overlap hardening -- */
+  .entry .en,.entry .note,.entry .romaji,td,.map-note,.sec-brief,.callout p{overflow-wrap:break-word}
+  .entry:has(.tag) .en{padding-right:88px}   /* keep the rotated corner tag off the label */
+  .eyes-only{display:block;padding:0 88px;line-height:1.7}       /* clear of CLASSIFIED stamp */
+  .dossier-meta{padding-inline:88px}                             /* clear of the hanko seal */
+  @media(max-width:640px){
+    .eyes-only{padding:0 56px;letter-spacing:.22em}
+    .dossier-meta{padding-inline:0}
+    header{padding:40px 20px 74px}           /* meta rows sit above the hanko, never on it */
+  }
+
+  /* -- vertical rhythm inside entries -- */
+  .entry .en{line-height:1.5;margin-bottom:7px}
+  .entry .romaji{margin-top:4px;letter-spacing:.02em}
+  .entry .note{margin-top:10px;line-height:1.6}
+  .callout p+p{margin-top:8px}
+
+  /* -- pronunciation seals -- */
+  .ja-row{display:flex;align-items:flex-start;gap:12px}
+  .ja-row .ja{flex:1 1 auto;min-width:0}
+  .speak{
+    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+    border:2px solid var(--ink);background:rgba(255,255,255,.55);
+    color:var(--stamp-red);cursor:pointer;margin-top:3px;padding:0;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:transform .15s,background .15s,border-color .15s,color .15s;
+  }
+  .speak svg{width:17px;height:17px;display:block}
+  .speak:hover,.speak:focus-visible{transform:scale(1.1);border-color:var(--stamp-red);outline:none}
+  .speak:focus-visible{box-shadow:0 0 0 3px rgba(188,0,45,.3)}
+  .speak.speaking{background:var(--stamp-red);border-color:var(--stamp-red);color:#fff;animation:speakpulse 1.1s ease-out infinite}
+  @keyframes speakpulse{0%{box-shadow:0 0 0 0 rgba(188,0,45,.45)}100%{box-shadow:0 0 0 12px rgba(188,0,45,0)}}
+  @media(prefers-reduced-motion:reduce){.speak.speaking{animation:none}}
+  .speak-mini{width:26px;height:26px;border-width:1.5px;margin-left:8px;vertical-align:6px;margin-top:0}
+  .speak-mini svg{width:12px;height:12px}
+  .speak-hint{
+    display:flex;align-items:center;gap:11px;
+    border:1.5px dashed var(--stamp-red);background:rgba(188,0,45,.05);
+    padding:9px 13px;margin:0 0 18px;
+    font-family:'Special Elite',monospace;font-size:.72rem;letter-spacing:.14em;color:var(--ink-soft);
+  }
+  .speak-hint .speak{width:28px;height:28px;pointer-events:none;margin:0}
+  html.no-tts .speak-hint{display:none}
+  @media print{.speak,.speak-hint{display:none}}
+</style>
+</head>
+<body>
+
+<div id="railbar" aria-hidden="false">
+  <div class="railbar-in">
+    <span id="rb-now"><b>01</b>PRIORITY INTEL</span>
+    <nav class="rail-chips" id="rail-chips" aria-label="Section quick jump"></nav>
+  </div>
+  <div class="rail-track" aria-hidden="true"></div>
+  <svg id="rb-train" viewBox="0 0 34 15" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1" y="1" width="32" height="11" rx="3" fill="#6B8E23" stroke="#2B2620" stroke-width="1"/>
+    <rect x="4" y="3.5" width="6" height="4.5" rx="1" fill="#E9DFC8"/>
+    <rect x="12" y="3.5" width="6" height="4.5" rx="1" fill="#E9DFC8"/>
+    <rect x="20" y="3.5" width="6" height="4.5" rx="1" fill="#E9DFC8"/>
+    <rect x="28" y="3.5" width="3" height="4.5" rx="1" fill="#9ACD32"/>
+    <circle cx="8" cy="13" r="1.8" fill="#2B2620"/>
+    <circle cx="26" cy="13" r="1.8" fill="#2B2620"/>
+  </svg>
+</div>
+
+<div class="manual">
+
+<header>
+  <div class="sun" aria-hidden="true"></div>
+  <div class="waveband" aria-hidden="true"></div>
+  <div class="petals" aria-hidden="true">
+    <span class="petal" style="left:8%;  --pd:9s;   --pdel:0s;    --psway:30px"></span>
+    <span class="petal" style="left:22%; --pd:12s;  --pdel:2.2s;  --psway:-24px"></span>
+    <span class="petal" style="left:41%; --pd:10s;  --pdel:4.6s;  --psway:20px"></span>
+    <span class="petal" style="left:63%; --pd:13s;  --pdel:1.1s;  --psway:-30px"></span>
+    <span class="petal" style="left:78%; --pd:9.5s; --pdel:3.4s;  --psway:26px"></span>
+    <span class="petal" style="left:92%; --pd:11s;  --pdel:5.8s;  --psway:-18px"></span>
+  </div>
+  <div class="vribbon l jp" aria-hidden="true">日本作戦</div>
+  <div class="vribbon r jp" aria-hidden="true">現地教範</div>
+  <div class="stamp">CLASSIFIED</div>
+  <div class="hanko jp">極秘</div>
+  <div class="eyes-only">FOR YOUR EYES ONLY // 取扱注意</div>
+  <h1>OPERATION: NIHON</h1>
+  <div class="subtitle">Linguistic Field Manual — Survival, Transit &amp; Deep-Cover Living in Japan</div>
+  <div class="dossier-meta">
+    <span>FILE NO. JPN-2026-07</span>
+    <span>CLEARANCE: LEVEL Ø (BEGINNER)</span>
+    <span>STATUS: ACTIVE</span>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#s1"><span>01</span>PRIORITY INTEL</a>
+  <a href="#s2"><span>02</span>TRANSIT &amp; EXTRACTION</a>
+  <a href="#s3"><span>03</span>SUSTENANCE OPS</a>
+  <a href="#s6"><span>06</span>EMERGENCY PROTOCOL</a>
+</nav>
+
+<!-- ================= 01 ================= -->
+<div style="border:3px double var(--ink);background:rgba(255,255,255,.35);padding:16px 18px;margin:0 0 28px"><strong>Free preview: 4 of 15 chapters.</strong> The full Japan Field Manual adds shopping, hotels, etiquette, signs, numbers, conversation, gestures, flea markets, rail maps and more city guides. <a href="https://github.com/mcenderry30" style="color:var(--stamp-red)">Built by Leigh McEnderry</a></div>
+<section id="s1" data-kanji="要">
+  <div class="sec-head"><h2>01 · Priority Intel</h2><span class="sec-code">// SURVIVAL KIT — MEMORIZE BEFORE INSERTION</span></div>
+  <p class="sec-brief">Ten phrases carry 80% of daily missions. If you learn nothing else, learn these. Deploy with a slight bow for maximum effect.</p>
+  <div class="speak-hint"><span class="speak" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18.4 6a8.4 8.4 0 0 1 0 12"/></svg></span><span>TAP THE SPEAKER SEAL ON ANY PHRASE TO HEAR IT SPOKEN — USES YOUR DEVICE’S JAPANESE VOICE, WORKS OFFLINE.</span></div>
+
+
+  <div class="entry critical">
+    <div class="tag">MVP</div>
+    <div class="en">Excuse me / Sorry / Getting attention</div>
+    <div class="ja jp">すみません</div>
+    <div class="romaji">sumimasen</div>
+    <div class="note">The single most useful word in Japan. Opens conversations, apologizes, calls waiters, squeezes through crowds, and even means "thank you" when someone goes out of their way for you.</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="entry"><div class="en">Thank you (polite)</div><div class="ja jp">ありがとうございます</div><div class="romaji">arigatou gozaimasu</div><div class="note">Drop "gozaimasu" only with friends. When in doubt, use the full form.</div></div>
+    <div class="entry"><div class="en">Yes / No</div><div class="ja jp">はい ／ いいえ</div><div class="romaji">hai / iie</div><div class="note">"Hai" also means "I'm listening" — it is not always agreement. Refusals are often softened to "chotto..." (it's a bit...).</div></div>
+    <div class="entry"><div class="en">Please (requesting something)</div><div class="ja jp">お願いします</div><div class="romaji">onegai shimasu</div><div class="note">Attach to almost anything: "kore, onegai shimasu" = this one, please.</div></div>
+    <div class="entry"><div class="en">I don't understand</div><div class="ja jp">分かりません</div><div class="romaji">wakarimasen</div><div class="note">Pair with an apologetic head tilt. Instantly de-escalates confusion.</div></div>
+    <div class="entry"><div class="en">Do you speak English?</div><div class="ja jp">英語を話せますか？</div><div class="romaji">eigo o hanasemasu ka?</div><div class="note">Asking in Japanese first earns goodwill even if the answer is no.</div></div>
+    <div class="entry"><div class="en">I don't speak Japanese</div><div class="ja jp">日本語が話せません</div><div class="romaji">nihongo ga hanasemasen</div><div class="note">Counter-intuitively, saying this in decent Japanese gets you slower, kinder speech.</div></div>
+    <div class="entry"><div class="en">It's okay / I'm fine / No problem</div><div class="ja jp">大丈夫です</div><div class="romaji">daijoubu desu</div><div class="note">Swiss-army phrase. Also politely declines offers: bag at the konbini? "Daijoubu desu."</div></div>
+    <div class="entry"><div class="en">Please say it again</div><div class="ja jp">もう一度お願いします</div><div class="romaji">mou ichido onegai shimasu</div><div class="note">Add "yukkuri" (slowly): "yukkuri onegai shimasu."</div></div>
+    <div class="entry"><div class="en">Good morning / Hello / Good evening</div><div class="ja jp">おはようございます ／ こんにちは ／ こんばんは</div><div class="romaji">ohayou gozaimasu / konnichiwa / konbanwa</div><div class="note">Morning until ~11:00, konnichiwa until dusk, konbanwa after dark.</div></div>
+    <div class="entry"><div class="en">Where is the toilet?</div><div class="ja jp">トイレはどこですか？</div><div class="romaji">toire wa doko desu ka?</div><div class="note">"X wa doko desu ka?" is your universal locating formula. Swap X for anything.</div></div>
+  </div>
+</section>
+
+<!-- ================= 02 ================= -->
+<section id="s2" data-kanji="駅">
+  <div class="sec-head"><h2>02 · Transit &amp; Extraction</h2><span class="sec-code">// RAIL NETWORK = PRIMARY MOVEMENT CORRIDOR</span></div>
+  <p class="sec-brief">Japan moves by rail. Acquire an IC card (Suica / Pasmo / ICOCA) on day one — tap in, tap out, works on trains, buses, and konbini payments nationwide.</p>
+
+  <div class="railboard" id="railboard" role="timer" aria-label="Live Japan time and rail network status">
+    <span class="rb-label">LIVE RAIL BOARD — TOKYO NETWORK CLOCK</span>
+    <span class="rb-clock" id="rb-clock">--:--:--<small>JST</small></span>
+    <span class="rb-date" id="rb-date">syncing…</span>
+    <span class="rb-status" id="rb-status">CHECKING NETWORK STATUS…</span>
+    <span class="rb-sync" id="rb-sync">CLOCK SOURCE: DEVICE</span>
+  </div>
+  <p style="font-size:.72rem;color:#6E6046;font-family:'IBM Plex Mono',monospace;margin:4px 0 0">Line clocks in §14 show live JST + estimated wait computed from each line's published first/last trains and frequencies. Delays are not reflected — for disruptions check Google Maps or tokyometro.jp status.</p>
+
+  <div class="newsboard" id="newsboard" aria-label="Live Japan news headlines">
+    <span class="nb-label">LIVE NEWS FEED — JAPAN (ENGLISH)</span>
+    <ul class="nb-list" id="nb-list">
+      <li>LOADING LATEST HEADLINES…</li>
+    </ul>
+    <span class="nb-sync" id="nb-sync">CONNECTING…</span>
+  </div>
+  <p style="font-size:.72rem;color:#6E6046;font-family:'IBM Plex Mono',monospace;margin:4px 0 0">National English-language feed, not region-by-region — for weather warnings or local transit alerts specific to where you are, check Google Maps or NHK World's "Disaster Info" page directly.</p>
+
+  <div class="grid-2">
+    <div class="entry"><div class="en">Does this train go to X?</div><div class="ja jp">この電車は〇〇に行きますか？</div><div class="romaji">kono densha wa __ ni ikimasu ka?</div><div class="note">Confirm before boarding — express trains skip stations without mercy.</div></div>
+    <div class="entry"><div class="en">Which platform for X?</div><div class="ja jp">〇〇行きは何番線ですか？</div><div class="romaji">__ yuki wa nanbansen desu ka?</div><div class="note">"Yuki" after a place name means "bound for."</div></div>
+    <div class="entry"><div class="en">Where is the station?</div><div class="ja jp">駅はどこですか？</div><div class="romaji">eki wa doko desu ka?</div><div class="note">駅 (eki) is a kanji worth burning into memory.</div></div>
+    <div class="entry"><div class="en">To X, please (taxi)</div><div class="ja jp">〇〇までお願いします</div><div class="romaji">__ made onegai shimasu</div><div class="note">Taxi doors open automatically. Do not touch, do not tip. Show the address in Japanese on your phone.</div></div>
+    <div class="entry"><div class="en">I'd like to get off here</div><div class="ja jp">ここで降ります</div><div class="romaji">koko de orimasu</div><div class="note">Useful on buses and when politely pushing off a packed train.</div></div>
+    <div class="entry"><div class="en">How much to X?</div><div class="ja jp">〇〇までいくらですか？</div><div class="romaji">__ made ikura desu ka?</div><div class="note">Fare-adjust machines near gates fix insufficient IC balance — no fines, no drama.</div></div>
+    <div class="entry"><div class="en">Is this seat free?</div><div class="ja jp">この席は空いていますか？</div><div class="romaji">kono seki wa aiteimasu ka?</div><div class="note">On the Shinkansen, check for reserved (指定席) vs. non-reserved (自由席) cars.</div></div>
+    <div class="entry"><div class="en">The last train</div><div class="ja jp">終電</div><div class="romaji">shuuden</div><div class="note">Critical intel: trains stop around midnight. Miss shuuden and your options are taxi, karaoke booth, or capsule hotel.</div></div>
+  </div>
+
+  <div class="callout">
+    <div class="co-label">TRANSIT RULES OF ENGAGEMENT</div>
+    <p>Silence on trains — phones on manner mode, no calls. Queue at the painted lines on the platform. Let passengers off before boarding. Escalators: stand left in Tokyo, right in Osaka. Eating on local trains is a faux pas; on the Shinkansen it's tradition (buy an ekiben — station bento).</p>
+  </div>
+</section>
+
+<!-- ================= 03 ================= -->
+<section id="s3" data-kanji="食">
+  <div class="sec-head"><h2>03 · Sustenance Ops</h2><span class="sec-code">// RESTAURANTS, IZAKAYA &amp; KONBINI RESUPPLY</span></div>
+  <p class="sec-brief">Many establishments use ticket machines or tablet ordering — recon before engaging staff. Konbini (7-Eleven, FamilyMart, Lawson) are 24/7 lifelines: food, ATMs, bill payment, printing.</p>
+
+  <div class="grid-2">
+    <div class="entry critical"><div class="tag">HIGH USE</div><div class="en">This one, please (pointing)</div><div class="ja jp">これをください</div><div class="romaji">kore o kudasai</div><div class="note">Point at menu photos or plastic food displays. Zero reading skill required. "Kore" = this, "sore" = that (near you), "are" = that over there.</div></div>
+    <div class="entry"><div class="en">What do you recommend?</div><div class="ja jp">おすすめは何ですか？</div><div class="romaji">osusume wa nan desu ka?</div><div class="note">Chef's respect unlocked. Ordering the osusume rarely fails.</div></div>
+    <div class="entry"><div class="en">Table for two</div><div class="ja jp">二人です</div><div class="romaji">futari desu</div><div class="note">One person: "hitori desu." Or just hold up fingers — universally decoded.</div></div>
+    <div class="entry"><div class="en">Check, please</div><div class="ja jp">お会計お願いします</div><div class="romaji">o-kaikei onegai shimasu</div><div class="note">You usually pay at the front register, not at the table. Crossing your index fingers into an X also signals the bill.</div></div>
+    <div class="entry"><div class="en">Said before eating</div><div class="ja jp">いただきます</div><div class="romaji">itadakimasu</div><div class="note">And after: "gochisousama deshita" (thanks for the meal). Say it leaving a restaurant — instant local credibility.</div></div>
+    <div class="entry"><div class="en">For here or to go?</div><div class="ja jp">店内で ／ 持ち帰り</div><div class="romaji">tennai de / mochikaeri</div><div class="note">You will be asked this at every konbini and fast-food counter. "Tennai" = eat in, "mochikaeri" = take away.</div></div>
+    <div class="entry"><div class="en">Water, please</div><div class="ja jp">お水をください</div><div class="romaji">o-mizu o kudasai</div><div class="note">Water and tea are free and refilled. Tipping does not exist — attempting it causes confusion.</div></div>
+    <div class="entry"><div class="en">I have an allergy to X</div><div class="ja jp">〇〇アレルギーがあります</div><div class="romaji">__ arerugii ga arimasu</div><div class="note">Key intel words: tamago (egg), nyuuseihin (dairy), komugi (wheat), kani (crab), ebi (shrimp), rakkasei (peanut), soba (buckwheat).</div></div>
+    <div class="entry"><div class="en">Without X, please</div><div class="ja jp">〇〇抜きでお願いします</div><div class="romaji">__ nuki de onegai shimasu</div><div class="note">"Wasabi nuki de" = no wasabi. "Nuki" = removed.</div></div>
+    <div class="entry"><div class="en">It's delicious</div><div class="ja jp">美味しいです</div><div class="romaji">oishii desu</div><div class="note">Deploy generously. Cheers with drinks: "kanpai!" — never start drinking before the group kanpai.</div></div>
+    <div class="entry"><div class="en">Please warm it up (konbini)</div><div class="ja jp">温めてください</div><div class="romaji">atatamete kudasai</div><div class="note">Staff will often ask first: "atatamemasu ka?" Answer "hai, onegai shimasu."</div></div>
+    <div class="entry"><div class="en">Chopsticks / fork, please</div><div class="ja jp">お箸 ／ フォークをください</div><div class="romaji">o-hashi / fooku o kudasai</div><div class="note">Never stick chopsticks upright in rice or pass food chopstick-to-chopstick — both are funeral rites.</div></div>
+  </div>
+</section>
+
+<!-- ================= 04 ================= -->
+<!-- ================= 05 ================= -->
+<!-- ================= 06 ================= -->
+<section id="s6" data-kanji="急">
+  <div class="sec-head"><h2>06 · Emergency Protocol</h2><span class="sec-code">// BREAK GLASS — MEMORIZE COLD</span></div>
+
+  <div class="callout">
+    <div class="co-label">EMERGENCY FREQUENCIES</div>
+    <p><span class="big">110</span> — Police (keisatsu) &nbsp;&nbsp;|&nbsp;&nbsp; <span class="big">119</span> — Fire &amp; Ambulance (shoubou / kyuukyuusha)</p>
+    <p style="margin-top:8px">Both are free from any phone, including locked mobiles. Japan Visitor Hotline (JNTO, 24h, English): <b>050-3816-2787</b>.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="entry critical"><div class="en">Help!</div><div class="ja jp">助けて！</div><div class="romaji">tasukete!</div><div class="note">For urgent attention. "Tasukete kudasai" is the calmer, polite version.</div></div>
+    <div class="entry critical"><div class="en">Please call an ambulance</div><div class="ja jp">救急車を呼んでください</div><div class="romaji">kyuukyuusha o yonde kudasai</div><div class="note">Ambulances are free; hospital care is not. Carry travel insurance details.</div></div>
+    <div class="entry"><div class="en">It hurts (here)</div><div class="ja jp">（ここが）痛いです</div><div class="romaji">(koko ga) itai desu</div><div class="note">Point and say it. "Atama" head, "onaka" stomach, "mune" chest, "ha" tooth.</div></div>
+    <div class="entry"><div class="en">Where is a hospital / pharmacy?</div><div class="ja jp">病院／薬局はどこですか？</div><div class="romaji">byouin / yakkyoku wa doko desu ka?</div><div class="note">Drugstores (ドラッグストア) handle everyday meds; a 薬局 pharmacy fills prescriptions.</div></div>
+    <div class="entry"><div class="en">I lost my passport / wallet / phone</div><div class="ja jp">パスポート／財布／携帯をなくしました</div><div class="romaji">pasupooto / saifu / keitai o nakushimashita</div><div class="note">Go to a kouban (police box, 交番) — the tiny police posts on street corners. Lost-and-found here genuinely works; wallets come back with cash inside.</div></div>
+    <div class="entry"><div class="en">Earthquake</div><div class="ja jp">地震</div><div class="romaji">jishin</div><div class="note">Small tremors are routine — follow the locals' lead. If phones shriek in unison, that's the early warning: drop, cover, stay away from glass. Evacuation area = 避難所 (hinanjo).</div></div>
+    <div class="entry"><div class="en">Please call the police</div><div class="ja jp">警察を呼んでください</div><div class="romaji">keisatsu o yonde kudasai</div><div class="note">Carry your passport (or residence card) at all times — it's the law, and officers can request it.</div></div>
+    <div class="entry"><div class="en">I'm lost</div><div class="ja jp">道に迷いました</div><div class="romaji">michi ni mayoimashita</div><div class="note">Show your destination on a map; people will often walk you there personally.</div></div>
+  </div>
+</section>
+
+<!-- ================= 07 ================= -->
+<!-- ================= 08 ================= -->
+<!-- ================= 09 ================= -->
+<!-- ================= 10 ================= -->
+<!-- ================= 11 ================= -->
+<!-- ================= 12 ================= -->
+<!-- ================= 13 ================= -->
+<!-- ================= 14 ================= -->
+<footer>
+  <div>END OF DOSSIER — OPERATION: NIHON // FILE JPN-2026-07</div>
+  <div class="burn">MEMORIZE AND DEPLOY. GOOD LUCK, AGENT. — 頑張って (ganbatte)</div>
+</footer>
+
+</div>
+
+<button id="toTop" aria-label="Back to top of document" title="Back to top">
+  <span class="arrow">▲</span>
+  <span class="jp">上</span>
+  <span class="lbl">TOP</span>
+</button>
+
+<script>
+  (function(){
+    var btn = document.getElementById('toTop');
+    var ticking = false;
+    function update(){
+      btn.classList.toggle('show', window.scrollY > 400);
+      ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if(!ticking){ requestAnimationFrame(update); ticking = true; }
+    }, {passive:true});
+    btn.addEventListener('click', function(){
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+    update();
+  })();
+</script>
+
+<script>
+/* ===== DESIGN LAYER: rail bar, scrollspy, reveals, responsive tables ===== */
+(function(){
+  "use strict";
+  var sections = Array.prototype.slice.call(document.querySelectorAll("section[id]"));
+  var railbar = document.getElementById("railbar");
+  var chipsNav = document.getElementById("rail-chips");
+  var rbNow = document.getElementById("rb-now");
+
+  /* build station chips from the sections themselves */
+  var chips = {};
+  sections.forEach(function(sec){
+    var h2 = sec.querySelector("h2");
+    var t = h2 ? h2.textContent : sec.id;
+    var num = (t.match(/^(\d+)/) || [,"?"])[1];
+    var name = t.replace(/^\d+\s*·\s*/,"");
+    var a = document.createElement("a");
+    a.className = "rail-chip";
+    a.href = "#" + sec.id;
+    a.textContent = num;
+    a.title = name;
+    a.setAttribute("aria-label", "Jump to section " + num + ": " + name);
+    chipsNav.appendChild(a);
+    chips[sec.id] = {el:a, num:num, name:name};
+  });
+
+  function setActive(id){
+    for(var k in chips) chips[k].el.classList.toggle("active", k === id);
+    if(chips[id] && rbNow){
+      rbNow.innerHTML = "<b>" + chips[id].num + "</b>" + chips[id].name.toUpperCase();
+      var c = chips[id].el;
+      if(c.scrollIntoView) c.scrollIntoView({block:"nearest", inline:"center", behavior:"auto"});
+    }
+  }
+
+  /* scrollspy */
+  if("IntersectionObserver" in window){
+    var spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          setActive(e.target.id);
+          e.target.classList.add("inview");
+        }
+      });
+    }, {rootMargin:"-25% 0px -60% 0px"});
+    sections.forEach(function(s){ spy.observe(s); });
+
+    /* staggered reveals for cards & entries */
+    var rvEls = document.querySelectorAll(".entry, .map-card, .callout, .steps li, .railboard");
+    var i = 0;
+    rvEls.forEach(function(el){
+      el.classList.add("rv");
+      el.style.setProperty("--rvd", ((i++ % 5) * 70) + "ms");
+    });
+    var rev = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){ e.target.classList.add("inview"); rev.unobserve(e.target); }
+      });
+    }, {rootMargin:"0px 0px -8% 0px"});
+    rvEls.forEach(function(el){ rev.observe(el); });
+  } else {
+    sections.forEach(function(s){ s.classList.add("inview"); });
+  }
+
+  /* rail bar visibility + scroll-progress train */
+  var ticking = false;
+  function onScroll(){
+    var y = window.scrollY;
+    railbar.classList.toggle("show", y > 320);
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+    railbar.style.setProperty("--prog", p.toFixed(4));
+    ticking = false;
+  }
+  window.addEventListener("scroll", function(){
+    if(!ticking){ requestAnimationFrame(onScroll); ticking = true; }
+  }, {passive:true});
+  onScroll();
+
+  /* wrap tables for horizontal scroll on small screens */
+  document.querySelectorAll(".manual table").forEach(function(t){
+    if(t.parentElement.classList.contains("tbl-wrap")) return;
+    var w = document.createElement("div");
+    w.className = "tbl-wrap";
+    t.parentNode.insertBefore(w, t);
+    w.appendChild(t);
+    var hint = document.createElement("div");
+    hint.className = "tbl-hint";
+    hint.textContent = "SWIPE \u25B8";
+    w.parentNode.insertBefore(hint, w.nextSibling);
+  });
+})();
+</script>
+
+<script>
+/* ===== LIVE RAIL CLOCKS =====
+   Live JST clock (synced against internet time when reachable, device clock otherwise)
+   + per-line next-train ESTIMATES computed from published weekday first/last trains
+   and typical headways. Real-world delays are NOT reflected. */
+(function(){
+  "use strict";
+
+  /* minutes since midnight JST; times past midnight expressed as 1440+ */
+  var LINES = {
+    /* first, last (last departure from central stations, approx), headways: [peak, day, late] */
+    G:{name:"Ginza",      first:301, last:1477, hw:[3,5,7]},
+    M:{name:"Marunouchi", first:300, last:1464, hw:[3,5,7]},
+    H:{name:"Hibiya",     first:300, last:1470, hw:[3,5,7]},
+    T:{name:"Tozai",      first:300, last:1467, hw:[2,5,7]},
+    C:{name:"Chiyoda",    first:300, last:1467, hw:[3,5,7]},
+    Z:{name:"Hanzomon",   first:301, last:1466, hw:[3,6,8]},
+    F:{name:"Fukutoshin", first:302, last:1466, hw:[4,6,8]},
+    N:{name:"Namboku",    first:312, last:1455, hw:[4,6,8]},
+    Y:{name:"Yurakucho",  first:300, last:1462, hw:[4,6,8]},
+    A:{name:"Asakusa",    first:298, last:1455, hw:[4,6,8]},
+    I:{name:"Mita",       first:300, last:1460, hw:[4,6,8]},
+    E:{name:"Oedo",       first:300, last:1480, hw:[4,6,8]},
+    S:{name:"Shinjuku",   first:300, last:1465, hw:[4,6,8]}
+  };
+  var YAMANOTE = {name:"JR Yamanote", first:275, last:1500, hw:[3,4,6]};
+
+  /* Schedules for the mini "live" boards under each full/strip map, keyed by
+     the board's element id. Approximate published weekday first/last trains
+     and typical headways per operator — same estimate methodology as the
+     Tokyo Metro LINES table above, not real-time GPS. */
+  var MAP_LINES = {
+    "rb-yamanote":     YAMANOTE,
+    "rb-ginza":        LINES.G,
+    "rb-marunouchi":   LINES.M,
+    "rb-midosuji":     {name:"Osaka Midosuji",  first:301, last:1470, hw:[3,5,7]},
+    "rb-osaka-loop":   {name:"JR Osaka Loop",   first:272, last:1487, hw:[4,5,8]},
+    "rb-karasuma":     {name:"Kyoto Karasuma",  first:330, last:1400, hw:[5,7,10]},
+    "rb-kyoto-tozai":  {name:"Kyoto Tozai",     first:332, last:1405, hw:[5,7,10]},
+    "rb-fukuoka":      {name:"Fukuoka Kuko",    first:330, last:1400, hw:[4,6,9]},
+    "rb-sapporo":      {name:"Sapporo Namboku", first:336, last:1400, hw:[4,6,9]},
+    "rb-minatomirai":  {name:"Minatomirai",     first:318, last:1435, hw:[4,6,9]},
+    "rb-nagoya":       {name:"Nagoya Higashiyama", first:330, last:1400, hw:[3,5,8]},
+    "rb-hiroshima":    {name:"Hiroden streetcar", first:360, last:1380, hw:[8,10,15]}
+  };
+
+  var netOffsetMs = 0, source = "DEVICE";
+
+  /* Try to sync against internet time (keyless, CORS-enabled). Falls back silently. */
+  function syncNet(){
+    if(!window.fetch) return;
+    var t0 = Date.now();
+    fetch("https://worldtimeapi.org/api/timezone/Asia/Tokyo", {cache:"no-store"})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var rtt = (Date.now() - t0) / 2;
+        netOffsetMs = (d.unixtime * 1000 + rtt) - Date.now();
+        source = "INTERNET (worldtimeapi)";
+        var el = document.getElementById("rb-sync");
+        if(el) el.textContent = "CLOCK SOURCE: " + source + " · OFFSET " + Math.round(netOffsetMs) + "ms";
+      })
+      .catch(function(){ /* stay on device clock */ });
+  }
+
+  /* Current time in JST regardless of the reader's timezone */
+  function jstNow(){
+    var utcMs = Date.now() + netOffsetMs;
+    return new Date(utcMs + 9*3600*1000); /* read via getUTC* below */
+  }
+
+  function pad(n){ return (n<10?"0":"") + n; }
+
+  function bandHeadway(line, m){
+    var hw = line.hw;
+    if((m>=420 && m<570) || (m>=1020 && m<1170)) return hw[0]; /* 07:00-09:30, 17:00-19:30 peak */
+    if(m>=1320 || m<300) return hw[2];                          /* 22:00+ late */
+    return hw[1];
+  }
+
+  /* m = minutes since midnight JST (0-1439); service day wraps past midnight */
+  function lineState(line, m, isWeekend){
+    var sm = (m < 180) ? m + 1440 : m; /* 00:00-03:00 belongs to previous service day */
+    if(sm < line.first) return {st:"closed", opens:line.first};
+    if(sm > line.last)  return {st:"closed", opens:line.first};
+    var h = bandHeadway(line, m);
+    if(isWeekend && h < line.hw[1]) h = line.hw[1]; /* weekends: no rush-hour boost */
+    var elapsed = sm - line.first;
+    var wait = (h - (elapsed % h)) % h;
+    if(wait === 0) wait = h;
+    var left = line.last - sm;
+    return {st: left <= 45 ? "shuuden" : "run", wait:wait, left:left};
+  }
+
+  /* Build a chip inside each tagged linebox */
+  var chips = [];
+  document.querySelectorAll("[data-line]").forEach(function(box){
+    var key = box.getAttribute("data-line");
+    if(!LINES[key]) return;
+    var chip = document.createElement("span");
+    chip.className = "lclk";
+    chip.innerHTML = '<span class="lclk-t"><span class="hh"></span><span class="blink">:</span><span class="mm"></span></span><span class="lclk-next"></span>';
+    box.appendChild(chip);
+    chips.push({el:chip, line:LINES[key]});
+  });
+
+  /* Wire up the mini live boards under each full/strip map */
+  var mapBoards = [];
+  Object.keys(MAP_LINES).forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    mapBoards.push({
+      el: el,
+      line: MAP_LINES[id],
+      clockEl: el.querySelector("[data-rbclock]"),
+      statusEl: el.querySelector("[data-rbstatus]")
+    });
+  });
+
+  var rbClock = document.getElementById("rb-clock"),
+      rbDate  = document.getElementById("rb-date"),
+      rbStat  = document.getElementById("rb-status");
+  var DAYS = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+
+  function fmtHM(mins){ mins = mins % 1440; return pad(Math.floor(mins/60)) + ":" + pad(mins%60); }
+
+  function tick(){
+    var d = jstNow();
+    var hh = d.getUTCHours(), mm = d.getUTCMinutes(), ss = d.getUTCSeconds();
+    var m = hh*60 + mm;
+    var dow = d.getUTCDay();
+    var isWeekend = (dow === 0 || dow === 6);
+
+    if(rbClock) rbClock.innerHTML = pad(hh)+":"+pad(mm)+":"+pad(ss)+"<small>JST</small>";
+    if(rbDate)  rbDate.textContent = DAYS[dow] + " " + d.getUTCFullYear() + "-" + pad(d.getUTCMonth()+1) + "-" + pad(d.getUTCDate()) + " TOKYO";
+
+    if(rbStat){
+      var y = lineState(YAMANOTE, m, isWeekend);
+      if(y.st === "closed"){
+        rbStat.className = "rb-status warn";
+        rbStat.textContent = "NETWORK CLOSED — FIRST TRAINS ~" + fmtHM(YAMANOTE.first) + ". OPTIONS: TAXI · KARAOKE · CAPSULE HOTEL.";
+      } else if(y.st === "shuuden"){
+        rbStat.className = "rb-status warn";
+        rbStat.textContent = "終電 SHUUDEN ALERT — LAST TRAINS IN ~" + y.left + " MIN. MOVE NOW, AGENT.";
+      } else {
+        var toLast = YAMANOTE.last - ((m<180)?m+1440:m);
+        var hLeft = Math.floor(toLast/60);
+        rbStat.className = "rb-status";
+        rbStat.textContent = "NETWORK OPEN — YAMANOTE EVERY ~" + bandHeadway(YAMANOTE,m) + " MIN · SHUUDEN IN ~" + hLeft + "H " + pad(toLast%60) + "M";
+      }
+    }
+
+    chips.forEach(function(c){
+      var s = lineState(c.line, m, isWeekend);
+      c.el.querySelector(".hh").textContent = pad(hh);
+      c.el.querySelector(".mm").textContent = pad(mm);
+      var next = c.el.querySelector(".lclk-next");
+      c.el.classList.remove("shuuden","closed");
+      if(s.st === "closed"){
+        c.el.classList.add("closed");
+        next.textContent = "閉 opens " + fmtHM(s.opens);
+      } else if(s.st === "shuuden"){
+        c.el.classList.add("shuuden");
+        next.textContent = "終電 " + s.left + "m left";
+      } else {
+        next.textContent = "▸ ~" + s.wait + " min";
+      }
+      c.el.setAttribute("title", c.line.name + " line — live JST clock + estimated wait from published weekday frequencies (delays not reflected)");
+    });
+
+    mapBoards.forEach(function(b){
+      if(b.clockEl) b.clockEl.innerHTML = pad(hh)+":"+pad(mm)+":"+pad(ss)+"<small>JST</small>";
+      if(!b.statusEl) return;
+      var s = lineState(b.line, m, isWeekend);
+      if(s.st === "closed"){
+        b.statusEl.className = "rb-status warn";
+        b.statusEl.textContent = "CLOSED — FIRST TRAIN ~" + fmtHM(s.opens) + " JST";
+      } else if(s.st === "shuuden"){
+        b.statusEl.className = "rb-status warn";
+        b.statusEl.textContent = "終電 LAST TRAIN IN ~" + s.left + " MIN";
+      } else {
+        var hLeft = Math.floor(s.left/60);
+        b.statusEl.className = "rb-status";
+        b.statusEl.textContent = "NEXT TRAIN ~" + s.wait + " MIN · LAST TRAIN IN ~" + hLeft + "H " + pad(s.left%60) + "M";
+      }
+    });
+  }
+
+  tick();
+  setInterval(tick, 1000);
+  syncNet();
+})();
+</script>
+
+<script>
+/* ============ LIVE NEWS FEED ============
+   Tries several independent free bridge services in sequence, so a single
+   flaky/rate-limited proxy doesn't take the whole widget down. Falls back
+   through: rss2json (JSON) → allorigins (raw XML) → codetabs (raw XML),
+   each against The Japan Times' English top-stories feed. Only if every
+   route fails does it show a direct link instead. */
+(function(){
+  "use strict";
+  var list = document.getElementById("nb-list");
+  var sync = document.getElementById("nb-sync");
+  if(!list || !sync) return;
+
+  var RSS_URL = "https://www.japantimes.co.jp/feed/topstories/";
+
+  function timeAgo(pubDate){
+    var then = new Date(String(pubDate).replace(" ", "T").replace(/(\+\d\d):?(\d\d)$/, "$1:$2")).getTime();
+    if(isNaN(then)) return "";
+    var diffMin = Math.round((Date.now() - then) / 60000);
+    if(diffMin < 1) return "just now";
+    if(diffMin < 60) return diffMin + "m ago";
+    var diffH = Math.round(diffMin / 60);
+    if(diffH < 24) return diffH + "h ago";
+    return Math.round(diffH / 24) + "d ago";
+  }
+
+  function render(items, sourceLabel){
+    list.innerHTML = "";
+    items.slice(0,6).forEach(function(it){
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = it.link; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = it.title;
+      li.appendChild(a);
+      var t = document.createElement("span");
+      t.className = "nb-time";
+      t.textContent = timeAgo(it.pubDate);
+      li.appendChild(t);
+      list.appendChild(li);
+    });
+    sync.textContent = "FEED SOURCE: THE JAPAN TIMES " + sourceLabel + " · UPDATED " +
+      new Date().toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"});
+  }
+
+  function showError(){
+    list.innerHTML =
+      '<li class="nb-err">The inline live feed can\'t connect from here — this usually means the file is open directly (file://) rather than hosted on a server, since browsers block that kind of live request from local files as a security measure. It\'s not a dead end though — these open live, current headlines in one tap:</li>' +
+      '<li><a href="https://www.japantimes.co.jp/" target="_blank" rel="noopener">The Japan Times</a><span class="nb-time">English, national</span></li>' +
+      '<li><a href="https://www3.nhk.or.jp/nhkworld/en/news/" target="_blank" rel="noopener">NHK World-Japan News</a><span class="nb-time">English, incl. weather/disaster alerts</span></li>' +
+      '<li><a href="https://news.google.com/search?q=Japan&hl=en-US&gl=US&ceid=US:en" target="_blank" rel="noopener">Google News — "Japan"</a><span class="nb-time">aggregated, English</span></li>';
+    sync.textContent = "FEED SOURCE: THE JAPAN TIMES · STATUS: UNREACHABLE (LIKELY file:// — TRY HOSTING THE FILE)";
+  }
+
+  /* Route A: rss2json.com — free keyless RSS→JSON bridge */
+  function viaRss2json(){
+    var url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(RSS_URL) + "&count=6";
+    return fetch(url, {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(data){
+      if(data.status !== "ok" || !data.items || !data.items.length) throw new Error("rss2json: empty");
+      return {items: data.items.map(function(i){ return {title:i.title, link:i.link, pubDate:i.pubDate}; }), label:"(via rss2json.com)"};
+    });
+  }
+
+  /* Shared XML→items parser for the raw-proxy routes */
+  function parseRssXml(xmlText){
+    var doc = new DOMParser().parseFromString(xmlText, "text/xml");
+    if(doc.querySelector("parsererror")) throw new Error("bad xml");
+    var nodes = doc.querySelectorAll("item");
+    if(!nodes.length) throw new Error("no items");
+    var items = [];
+    nodes.forEach(function(n){
+      items.push({
+        title: (n.querySelector("title") || {}).textContent || "",
+        link: (n.querySelector("link") || {}).textContent || "",
+        pubDate: (n.querySelector("pubDate") || {}).textContent || ""
+      });
+    });
+    return items;
+  }
+
+  /* Route B: allorigins.win — raw CORS proxy, we parse the XML ourselves */
+  function viaAllOrigins(){
+    var url = "https://api.allorigins.win/raw?url=" + encodeURIComponent(RSS_URL);
+    return fetch(url, {cache:"no-store"}).then(function(r){ return r.text(); }).then(function(xml){
+      return {items: parseRssXml(xml), label:"(via allorigins.win)"};
+    });
+  }
+
+  /* Route C: codetabs.com — another raw CORS proxy, same XML parsing */
+  function viaCodetabs(){
+    var url = "https://api.codetabs.com/v1/proxy/?quest=" + encodeURIComponent(RSS_URL);
+    return fetch(url, {cache:"no-store"}).then(function(r){ return r.text(); }).then(function(xml){
+      return {items: parseRssXml(xml), label:"(via codetabs.com)"};
+    });
+  }
+
+  function loadFeed(){
+    if(!window.fetch){ showError(); return; }
+    viaRss2json()
+      .catch(viaAllOrigins)
+      .catch(viaCodetabs)
+      .then(function(result){ render(result.items, result.label); })
+      .catch(showError);
+  }
+
+  loadFeed();
+  setInterval(loadFeed, 10 * 60 * 1000); /* refresh every 10 min while the page stays open */
+})();
+</script>
+
+<script>
+/* ============ PRONUNCIATION SEALS — Web Speech API ============ */
+(function(){
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18.4 6a8.4 8.4 0 0 1 0 12"/></svg>';
+  var ok = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  if(!ok){ document.documentElement.classList.add('no-tts'); return; }
+  var synth = window.speechSynthesis, jaVoice = null, active = null;
+
+  function pickVoice(){
+    var vs = synth.getVoices() || [];
+    jaVoice = vs.find(function(v){return /^ja([-_]|$)/i.test(v.lang) && /google|neural|natural|premium/i.test(v.name);})
+           || vs.find(function(v){return /^ja([-_]|$)/i.test(v.lang);})
+           || null;
+  }
+  pickVoice();
+  if (typeof synth.onvoiceschanged !== 'undefined') synth.onvoiceschanged = pickVoice;
+
+  /* clean display text into speakable Japanese:
+     placeholders 〇〇 -> まるまる (how a Japanese speaker reads them),
+     alternatives A ／ B -> A、B (spoken with a pause) */
+  function jaText(el){
+    return el.textContent.replace(/\s+/g,' ').trim()
+      .replace(/[〇○]{2}|＿+|__+/g,'まるまる')
+      .replace(/[／\/]/g,'、');
+  }
+  function stopUI(){
+    document.querySelectorAll('.speak.speaking').forEach(function(b){
+      b.classList.remove('speaking'); b.setAttribute('aria-pressed','false');
+    });
+  }
+  function speak(text, btn){
+    if (active === btn && synth.speaking){ synth.cancel(); stopUI(); active = null; return; }
+    synth.cancel(); stopUI();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ja-JP'; if (jaVoice) u.voice = jaVoice;
+    u.rate = 0.9; u.pitch = 1;
+    btn.classList.add('speaking'); btn.setAttribute('aria-pressed','true');
+    active = btn;
+    u.onend = u.onerror = function(){ if(active===btn){ stopUI(); active=null; } };
+    synth.speak(u);
+  }
+  function mkBtn(text, cls, label){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.innerHTML = ICON;
+    b.setAttribute('aria-label', label); b.setAttribute('aria-pressed','false');
+    b.addEventListener('click', function(){ speak(text, b); });
+    return b;
+  }
+
+  /* proper language tagging for screen readers + TTS */
+  document.querySelectorAll('.jp').forEach(function(el){ el.setAttribute('lang','ja'); });
+
+  /* one seal per phrase entry (next to the Japanese line) */
+  document.querySelectorAll('.entry').forEach(function(en){
+    var ja = en.querySelector('.ja'); if (!ja) return;
+    var rom = en.querySelector('.romaji');
+    var row = document.createElement('div'); row.className = 'ja-row';
+    ja.parentNode.insertBefore(row, ja); row.appendChild(ja);
+    row.appendChild(mkBtn(jaText(ja), 'speak',
+      'Play pronunciation' + (rom ? ': ' + rom.textContent.trim() : '')));
+  });
+
+  /* mini seals in the signage / decoder tables */
+  document.querySelectorAll('td > .jp').forEach(function(jp){
+    var r = jp.parentNode.querySelector('.r');
+    jp.after(mkBtn(jaText(jp), 'speak speak-mini',
+      'Play pronunciation' + (r ? ': ' + r.textContent.trim() : '')));
+  });
+
+  /* leaving the page or backgrounding the tab stops speech cleanly */
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden){ synth.cancel(); stopUI(); active = null; }
+  });
+})();
+</script>
+<script>
+/* ===== TRAIN SCROLLBAR CONTROLLER (custom, cross-browser) =====
+   Drives every .train-scrollbar: keeps its .train-thumb sized/positioned
+   to match the linked .strip-wrap's real scroll state, and lets the user
+   drag the thumb, click the rail, or tap the arrows to move the train. */
+(function(){
+  var bars = document.querySelectorAll('.train-scrollbar[data-target]');
+  bars.forEach(function(bar){
+    var target = document.getElementById(bar.getAttribute('data-target'));
+    var track = bar.querySelector('.train-track');
+    var thumb = bar.querySelector('.train-thumb');
+    if (!target || !track || !thumb) return;
+
+    function metrics(){
+      var trackW = track.clientWidth;
+      var ratio = target.clientWidth / target.scrollWidth;
+      var thumbW = Math.max(58, Math.min(trackW, trackW * ratio));
+      var maxThumbX = trackW - thumbW;
+      var scrollRange = target.scrollWidth - target.clientWidth;
+      return {trackW: trackW, thumbW: thumbW, maxThumbX: maxThumbX, scrollRange: scrollRange};
+    }
+
+    function render(){
+      var m = metrics();
+      /* if the strip already fits (or nearly fits) the viewport, there's
+         nothing meaningful to scroll — hide the train bar entirely rather
+         than showing one that can barely creep a few pixels either way */
+      if (m.scrollRange <= 24){
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = '';
+      thumb.style.width = m.thumbW + 'px';
+      var frac = target.scrollLeft / m.scrollRange;
+      thumb.style.left = (frac * m.maxThumbX) + 'px';
+    }
+
+    target.addEventListener('scroll', render, {passive:true});
+    window.addEventListener('resize', render);
+
+    /* drag the thumb */
+    var dragging = false, startX = 0, startLeft = 0;
+    thumb.addEventListener('pointerdown', function(e){
+      dragging = true; startX = e.clientX;
+      startLeft = parseFloat(thumb.style.left) || 0;
+      thumb.setPointerCapture(e.pointerId);
+    });
+    thumb.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      var m = metrics();
+      if (m.maxThumbX <= 0) return;
+      var newLeft = Math.max(0, Math.min(m.maxThumbX, startLeft + (e.clientX - startX)));
+      target.scrollLeft = (newLeft / m.maxThumbX) * m.scrollRange;
+    });
+    ['pointerup','pointercancel'].forEach(function(ev){
+      thumb.addEventListener(ev, function(){ dragging = false; });
+    });
+
+    /* click the bare rail to jump the train toward that point */
+    track.addEventListener('click', function(e){
+      if (e.target === thumb) return;
+      var m = metrics();
+      if (m.maxThumbX <= 0) return;
+      var rect = track.getBoundingClientRect();
+      var clickX = e.clientX - rect.left - (m.thumbW / 2);
+      var newLeft = Math.max(0, Math.min(m.maxThumbX, clickX));
+      target.scrollTo({left: (newLeft / m.maxThumbX) * m.scrollRange, behavior: 'smooth'});
+    });
+
+    /* arrow buttons */
+    bar.querySelectorAll('.train-arrow').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var dir = parseFloat(btn.getAttribute('data-dir')) || 1;
+        target.scrollBy({left: dir * target.clientWidth * 0.6, behavior: 'smooth'});
+      });
+    });
+
+    render();
+    window.addEventListener('load', render);
+  });
+})();
+</script>
+</body>
+</html>
