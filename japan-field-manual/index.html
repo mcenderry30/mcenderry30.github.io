@@ -763,13 +763,12 @@
 
 <nav aria-label="Sections">
   <a href="#s1"><span>01</span>PRIORITY INTEL</a>
-  <a href="#s2"><span>02</span>TRANSIT &amp; EXTRACTION</a>
-  <a href="#s3"><span>03</span>SUSTENANCE OPS</a>
   <a href="#s6"><span>06</span>EMERGENCY PROTOCOL</a>
+  <a href="#s9"><span>09</span>NUMBERS &amp; TIME</a>
 </nav>
 
 <!-- ================= 01 ================= -->
-<div style="border:3px double var(--ink);background:rgba(255,255,255,.35);padding:16px 18px;margin:0 0 28px"><strong>Free preview: 4 of 15 chapters.</strong> The full Japan Field Manual adds shopping, hotels, etiquette, signs, numbers, conversation, gestures, flea markets, rail maps and more city guides. <a href="https://github.com/mcenderry30" style="color:var(--stamp-red)">Built by Leigh McEnderry</a></div>
+<div style="border:3px double var(--ink);background:rgba(255,255,255,.35);padding:16px 18px;margin:0 0 28px"><strong>Free preview: 3 of 16 chapters.</strong> This is an early web version. The full Android app adds transport, food, shopping, hotels, etiquette, signs, rail maps, live GPS and more. <a href="https://github.com/mcenderry30" style="color:var(--stamp-red)">Built by Leigh McEnderry</a></div>
 <section id="s1" data-kanji="要">
   <div class="sec-head"><h2>01 · Priority Intel</h2><span class="sec-code">// SURVIVAL KIT — MEMORIZE BEFORE INSERTION</span></div>
   <p class="sec-brief">Ten phrases carry 80% of daily missions. If you learn nothing else, learn these. Deploy with a slight bow for maximum effect.</p>
@@ -799,66 +798,7 @@
 </section>
 
 <!-- ================= 02 ================= -->
-<section id="s2" data-kanji="駅">
-  <div class="sec-head"><h2>02 · Transit &amp; Extraction</h2><span class="sec-code">// RAIL NETWORK = PRIMARY MOVEMENT CORRIDOR</span></div>
-  <p class="sec-brief">Japan moves by rail. Acquire an IC card (Suica / Pasmo / ICOCA) on day one — tap in, tap out, works on trains, buses, and konbini payments nationwide.</p>
-
-  <div class="railboard" id="railboard" role="timer" aria-label="Live Japan time and rail network status">
-    <span class="rb-label">LIVE RAIL BOARD — TOKYO NETWORK CLOCK</span>
-    <span class="rb-clock" id="rb-clock">--:--:--<small>JST</small></span>
-    <span class="rb-date" id="rb-date">syncing…</span>
-    <span class="rb-status" id="rb-status">CHECKING NETWORK STATUS…</span>
-    <span class="rb-sync" id="rb-sync">CLOCK SOURCE: DEVICE</span>
-  </div>
-  <p style="font-size:.72rem;color:#6E6046;font-family:'IBM Plex Mono',monospace;margin:4px 0 0">Line clocks in §14 show live JST + estimated wait computed from each line's published first/last trains and frequencies. Delays are not reflected — for disruptions check Google Maps or tokyometro.jp status.</p>
-
-  <div class="newsboard" id="newsboard" aria-label="Live Japan news headlines">
-    <span class="nb-label">LIVE NEWS FEED — JAPAN (ENGLISH)</span>
-    <ul class="nb-list" id="nb-list">
-      <li>LOADING LATEST HEADLINES…</li>
-    </ul>
-    <span class="nb-sync" id="nb-sync">CONNECTING…</span>
-  </div>
-  <p style="font-size:.72rem;color:#6E6046;font-family:'IBM Plex Mono',monospace;margin:4px 0 0">National English-language feed, not region-by-region — for weather warnings or local transit alerts specific to where you are, check Google Maps or NHK World's "Disaster Info" page directly.</p>
-
-  <div class="grid-2">
-    <div class="entry"><div class="en">Does this train go to X?</div><div class="ja jp">この電車は〇〇に行きますか？</div><div class="romaji">kono densha wa __ ni ikimasu ka?</div><div class="note">Confirm before boarding — express trains skip stations without mercy.</div></div>
-    <div class="entry"><div class="en">Which platform for X?</div><div class="ja jp">〇〇行きは何番線ですか？</div><div class="romaji">__ yuki wa nanbansen desu ka?</div><div class="note">"Yuki" after a place name means "bound for."</div></div>
-    <div class="entry"><div class="en">Where is the station?</div><div class="ja jp">駅はどこですか？</div><div class="romaji">eki wa doko desu ka?</div><div class="note">駅 (eki) is a kanji worth burning into memory.</div></div>
-    <div class="entry"><div class="en">To X, please (taxi)</div><div class="ja jp">〇〇までお願いします</div><div class="romaji">__ made onegai shimasu</div><div class="note">Taxi doors open automatically. Do not touch, do not tip. Show the address in Japanese on your phone.</div></div>
-    <div class="entry"><div class="en">I'd like to get off here</div><div class="ja jp">ここで降ります</div><div class="romaji">koko de orimasu</div><div class="note">Useful on buses and when politely pushing off a packed train.</div></div>
-    <div class="entry"><div class="en">How much to X?</div><div class="ja jp">〇〇までいくらですか？</div><div class="romaji">__ made ikura desu ka?</div><div class="note">Fare-adjust machines near gates fix insufficient IC balance — no fines, no drama.</div></div>
-    <div class="entry"><div class="en">Is this seat free?</div><div class="ja jp">この席は空いていますか？</div><div class="romaji">kono seki wa aiteimasu ka?</div><div class="note">On the Shinkansen, check for reserved (指定席) vs. non-reserved (自由席) cars.</div></div>
-    <div class="entry"><div class="en">The last train</div><div class="ja jp">終電</div><div class="romaji">shuuden</div><div class="note">Critical intel: trains stop around midnight. Miss shuuden and your options are taxi, karaoke booth, or capsule hotel.</div></div>
-  </div>
-
-  <div class="callout">
-    <div class="co-label">TRANSIT RULES OF ENGAGEMENT</div>
-    <p>Silence on trains — phones on manner mode, no calls. Queue at the painted lines on the platform. Let passengers off before boarding. Escalators: stand left in Tokyo, right in Osaka. Eating on local trains is a faux pas; on the Shinkansen it's tradition (buy an ekiben — station bento).</p>
-  </div>
-</section>
-
 <!-- ================= 03 ================= -->
-<section id="s3" data-kanji="食">
-  <div class="sec-head"><h2>03 · Sustenance Ops</h2><span class="sec-code">// RESTAURANTS, IZAKAYA &amp; KONBINI RESUPPLY</span></div>
-  <p class="sec-brief">Many establishments use ticket machines or tablet ordering — recon before engaging staff. Konbini (7-Eleven, FamilyMart, Lawson) are 24/7 lifelines: food, ATMs, bill payment, printing.</p>
-
-  <div class="grid-2">
-    <div class="entry critical"><div class="tag">HIGH USE</div><div class="en">This one, please (pointing)</div><div class="ja jp">これをください</div><div class="romaji">kore o kudasai</div><div class="note">Point at menu photos or plastic food displays. Zero reading skill required. "Kore" = this, "sore" = that (near you), "are" = that over there.</div></div>
-    <div class="entry"><div class="en">What do you recommend?</div><div class="ja jp">おすすめは何ですか？</div><div class="romaji">osusume wa nan desu ka?</div><div class="note">Chef's respect unlocked. Ordering the osusume rarely fails.</div></div>
-    <div class="entry"><div class="en">Table for two</div><div class="ja jp">二人です</div><div class="romaji">futari desu</div><div class="note">One person: "hitori desu." Or just hold up fingers — universally decoded.</div></div>
-    <div class="entry"><div class="en">Check, please</div><div class="ja jp">お会計お願いします</div><div class="romaji">o-kaikei onegai shimasu</div><div class="note">You usually pay at the front register, not at the table. Crossing your index fingers into an X also signals the bill.</div></div>
-    <div class="entry"><div class="en">Said before eating</div><div class="ja jp">いただきます</div><div class="romaji">itadakimasu</div><div class="note">And after: "gochisousama deshita" (thanks for the meal). Say it leaving a restaurant — instant local credibility.</div></div>
-    <div class="entry"><div class="en">For here or to go?</div><div class="ja jp">店内で ／ 持ち帰り</div><div class="romaji">tennai de / mochikaeri</div><div class="note">You will be asked this at every konbini and fast-food counter. "Tennai" = eat in, "mochikaeri" = take away.</div></div>
-    <div class="entry"><div class="en">Water, please</div><div class="ja jp">お水をください</div><div class="romaji">o-mizu o kudasai</div><div class="note">Water and tea are free and refilled. Tipping does not exist — attempting it causes confusion.</div></div>
-    <div class="entry"><div class="en">I have an allergy to X</div><div class="ja jp">〇〇アレルギーがあります</div><div class="romaji">__ arerugii ga arimasu</div><div class="note">Key intel words: tamago (egg), nyuuseihin (dairy), komugi (wheat), kani (crab), ebi (shrimp), rakkasei (peanut), soba (buckwheat).</div></div>
-    <div class="entry"><div class="en">Without X, please</div><div class="ja jp">〇〇抜きでお願いします</div><div class="romaji">__ nuki de onegai shimasu</div><div class="note">"Wasabi nuki de" = no wasabi. "Nuki" = removed.</div></div>
-    <div class="entry"><div class="en">It's delicious</div><div class="ja jp">美味しいです</div><div class="romaji">oishii desu</div><div class="note">Deploy generously. Cheers with drinks: "kanpai!" — never start drinking before the group kanpai.</div></div>
-    <div class="entry"><div class="en">Please warm it up (konbini)</div><div class="ja jp">温めてください</div><div class="romaji">atatamete kudasai</div><div class="note">Staff will often ask first: "atatamemasu ka?" Answer "hai, onegai shimasu."</div></div>
-    <div class="entry"><div class="en">Chopsticks / fork, please</div><div class="ja jp">お箸 ／ フォークをください</div><div class="romaji">o-hashi / fooku o kudasai</div><div class="note">Never stick chopsticks upright in rice or pass food chopstick-to-chopstick — both are funeral rites.</div></div>
-  </div>
-</section>
-
 <!-- ================= 04 ================= -->
 <!-- ================= 05 ================= -->
 <!-- ================= 06 ================= -->
@@ -886,6 +826,28 @@
 <!-- ================= 07 ================= -->
 <!-- ================= 08 ================= -->
 <!-- ================= 09 ================= -->
+<section id="s9" data-kanji="数">
+  <div class="sec-head"><h2>09 · Numbers &amp; Time</h2><span class="sec-code">// CIPHER KEY — PRICES, PLATFORMS, RENDEZVOUS</span></div>
+
+  <table>
+    <thead><tr><th>#</th><th>READING</th><th>#</th><th>READING</th></tr></thead>
+    <tbody>
+      <tr><td>1 <span class="jp">一</span></td><td>ichi</td><td>6 <span class="jp">六</span></td><td>roku</td></tr>
+      <tr><td>2 <span class="jp">二</span></td><td>ni</td><td>7 <span class="jp">七</span></td><td>nana / shichi</td></tr>
+      <tr><td>3 <span class="jp">三</span></td><td>san</td><td>8 <span class="jp">八</span></td><td>hachi</td></tr>
+      <tr><td>4 <span class="jp">四</span></td><td>yon / shi</td><td>9 <span class="jp">九</span></td><td>kyuu</td></tr>
+      <tr><td>5 <span class="jp">五</span></td><td>go</td><td>10 <span class="jp">十</span></td><td>juu</td></tr>
+      <tr><td>100 <span class="jp">百</span></td><td>hyaku</td><td>1,000 <span class="jp">千</span></td><td>sen</td></tr>
+      <tr><td>10,000 <span class="jp">万</span></td><td>man</td><td>¥1,500</td><td>sen gohyaku en</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2" style="margin-top:14px">
+    <div class="entry"><div class="en">Stack numbers logically</div><div class="ja jp">二百三十 = 230</div><div class="romaji">ni-hyaku san-juu</div><div class="note">Big prices use 万 (10,000): ¥25,000 = "ni-man go-sen en." Registers display the total anyway — decoding is a bonus skill.</div></div>
+    <div class="entry"><div class="en">What time...? / o'clock</div><div class="ja jp">何時ですか？ ／ 〜時</div><div class="romaji">nanji desu ka? / __-ji</div><div class="note">3:00 = "san-ji." Half past = "han": 3:30 = "san-ji han." Today/tomorrow/yesterday = kyou / ashita / kinou.</div></div>
+  </div>
+</section>
+
 <!-- ================= 10 ================= -->
 <!-- ================= 11 ================= -->
 <!-- ================= 12 ================= -->
