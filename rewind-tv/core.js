@@ -147,16 +147,19 @@
     'Czechia': 'czech republic', 'Eswatini': 'swaziland', 'Cabo Verde': 'cape verde', 'Timor-Leste': 'east timor', 'DR Congo': 'democratic republic of the congo drc kinshasa zaire',
     'Congo (Republic)': 'republic of the congo brazzaville', 'Myanmar': 'burma', 'Vatican City': 'holy see', 'North Macedonia': 'macedonia', 'Ivory Coast': "cote d'ivoire", 'Netherlands': 'holland' };
   var RENAMED = { 'Dubai and UAE': 'United Arab Emirates', 'UK': 'United Kingdom', 'USA': 'United States', 'Turkey': 'T\u00fcrkiye', 'Czech Republic': 'Czechia' };
+  var SPORT_WORDS = { Football: 'soccer futbol', Fighting: 'boxing mma ufc wrestling kickboxing martial', Motorsport: 'f1 formula racing cars motor', 'Horse racing': 'horses turf',
+    'American sports': 'nfl mlb baseball college lacrosse', 'Ice hockey': 'nhl khl', Basketball: 'nba', 'Winter and extreme': 'skiing snowboard surfing extreme',
+    'Cue sports, darts and poker': 'snooker pool billiards darts poker bowling', Esports: 'gaming games', 'All sports': '' };
   function plainText(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
   /* Every word typed must appear somewhere in the channel's name, country, topic or the country's other names. */
   function finds(c, words) {
-    if (!c.hay) c.hay = plainText(c.name + ' ' + c.group + ' ' + (ALSO[c.group] || '') + ' ' + (c.topic || ''));
+    if (!c.hay) c.hay = plainText(c.name + ' ' + c.group + ' ' + (ALSO[c.group] || '') + ' ' + (c.topic || '') + ' ' + (c.sport ? c.sport + ' ' + (SPORT_WORDS[c.sport] || '') : ''));
     return plainText(words).split(/\s+/).every(function (w) { return c.hay.indexOf(w) >= 0; });
   }
   function flag(code) { return code ? String.fromCodePoint.apply(null, code.split('').map(function (l) { return 127397 + l.charCodeAt(0); })) : '\ud83c\udf10'; }
   function buildGuide(base, freshText, codes) {
     var byId = {}, channels = base.map(function (e) {
-      var c = { name: e.n, group: e.g, topic: e.c || '', urls: e.u || [], web: e.y || e.s || '', site: !!e.s };
+      var c = { name: e.n, group: e.g, topic: e.c || '', sport: e.k || '', urls: e.u || [], web: e.y || e.s || '', site: !!e.s };
       c.url = c.web || c.urls[0];
       if (e.i) byId[e.i] = c;
       return c;

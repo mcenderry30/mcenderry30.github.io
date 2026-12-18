@@ -297,7 +297,7 @@
   /* ---------- Live TV ---------- */
   var guide = null, state = {}, liveGroup = load('group', 'South Africa');
   liveGroup = C.RENAMED[liveGroup] || liveGroup;
-  var afterWatching = null;
+  var afterWatching = null, sport = load('sport', '');
   var mine = load('channels.mine', []), MINE = 'My channels', RECENT = 'Recent';
   var recent = load('channels.recent', []), visited = load('lands', C.LANDS_FIRST.slice(0, 6));
   mine.forEach(function (m) { m.group = C.RENAMED[m.group] || m.group; });
@@ -363,9 +363,9 @@
   };
   views.live = function (arg, t) {
     var wrap = el('div', 'live'), groups = el('div', 'groups'), side = el('div', 'side');
-    var field = el('div', 'field'), input = el('input'), tally = el('div', 'tally'), list = el('div', 'channels');
+    var field = el('div', 'field'), input = el('input'), tally = el('div', 'tally'), list = el('div', 'channels'), kinds = el('div', 'kinds');
     input.type = 'search'; input.placeholder = 'Find a channel, country or topic'; input.setAttribute('aria-label', 'Find a channel, country or topic'); input.dataset.key = 'find';
-    add(main, add(wrap, groups, add(side, add(field, input), tally, list)));
+    add(main, add(wrap, groups, add(side, add(field, input), kinds, tally, list)));
     tally.textContent = 'Getting the channel list';
     var run = 0, showDown = false;
     channels().then(function (g) {
@@ -389,6 +389,18 @@
         var turn = ++run, words = input.value.trim();
         var own = words ? null : liveGroup === MINE ? mine : liveGroup === RECENT ? recent.slice() : null;
         var rows = own || g.channels.filter(function (c) { return words ? C.finds(c, words) : c.group === liveGroup || c.topic === liveGroup; });
+        // On the Sport list, a row of sports to narrow it down, busiest first.
+        kinds.textContent = ''; kinds.hidden = words || liveGroup !== 'Sport';
+        if (!kinds.hidden) {
+          var n = {}; rows.forEach(function (c) { if (c.sport) n[c.sport] = (n[c.sport] || 0) + 1; });
+          var names = Object.keys(n).sort(function (a, b) { return (a === 'All sports') - (b === 'All sports') || n[b] - n[a]; });
+          if (names.indexOf(sport) < 0) sport = '';
+          [''].concat(names).forEach(function (k) {
+            var b = button('chip' + (k === sport ? ' on' : ''), k ? k + '  ' + n[k] : 'Every sport', function () { sport = k; save('sport', k); fill(); var f = kinds.querySelector('.on'); if (f && usingKeys) f.focus(); });
+            b.dataset.key = 'sport/' + k; add(kinds, b);
+          });
+          if (sport) rows = rows.filter(function (c) { return c.sport === sport; });
+        }
         groups.querySelectorAll('.chip').forEach(function (b) { b.classList.toggle('on', !words && b.dataset.group === liveGroup); });
         list.textContent = ''; list.scrollTop = 0; showDown = false; list.classList.add('hideDown');
         var waiting = [], busy = 0, shown = 0, byTopic = words || rows.some(function (c) { return c.group !== rows[0].group; });
