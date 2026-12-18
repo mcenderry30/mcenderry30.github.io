@@ -10,7 +10,27 @@ button{cursor:pointer;text-align:left}
 :focus{outline:none}
 #browse{height:100%;display:flex;flex-direction:column}
 header{display:flex;align-items:center;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) 12px max(var(--pad),env(safe-area-inset-left))}
-.mark{font:400 30px/1 Shrikhand,serif;color:var(--glass)}
+.mark{display:flex;align-items:center;gap:.16em;font:400 30px/1 Shrikhand,serif;color:var(--glass);white-space:nowrap}
+/* Rewind arrows in the logo: they slide back, the way a tape winds */
+.rw{display:inline-flex;font-size:.62em;margin:0 .06em}
+.rw b{width:.72em;height:.86em;background:var(--needle);clip-path:polygon(100% 0,0 50%,100% 100%);margin-right:-.12em}
+.vhs .rw b{animation:wind 1.5s steps(6) infinite}.vhs .rw b+b{animation-delay:.12s}
+@keyframes wind{0%,30%{transform:none;opacity:1}60%{transform:translateX(-.3em);opacity:.35}61%{transform:translateX(.25em);opacity:0}100%{transform:none;opacity:1}}
+/* VHS look on the menus: faint scan lines, and now and then a tracking band rolls down the screen */
+#browse{position:relative}
+.vhs #browse::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}
+.vhs #browse::before{content:'';position:absolute;left:0;right:0;top:0;height:46px;pointer-events:none;z-index:6;opacity:.55;will-change:transform;
+  background:linear-gradient(transparent,rgba(255,255,255,.05) 35%,rgba(255,240,220,.13) 48%,rgba(0,0,0,.25) 52%,rgba(255,255,255,.05) 65%,transparent);
+  animation:roll 11s linear infinite}
+@keyframes roll{0%,72%{transform:translateY(-60px)}100%{transform:translateY(105vh)}}
+.rew{animation:tracking .3s steps(5)}
+@keyframes tracking{0%{transform:translateX(-18px) skewX(-6deg);opacity:.35}40%{transform:translateX(9px) skewX(3deg);opacity:.8}70%{transform:translateX(-3px)}100%{transform:none;opacity:1}}
+/* Recorder display and tape noise in the player */
+#osd{position:absolute;left:max(var(--pad),env(safe-area-inset-left));top:26px;font:700 27px/1 Instrument,sans-serif;letter-spacing:.09em;color:#f2f6ff;
+  text-shadow:2px 0 rgba(255,0,140,.75),-2px 0 rgba(0,230,255,.75),0 2px 6px #000;pointer-events:none}
+#track{position:absolute;left:0;right:0;top:0;height:22%;pointer-events:none;will-change:transform;
+  background:linear-gradient(transparent,rgba(255,255,255,.28) 45%,rgba(0,0,0,.5) 55%,transparent);animation:roll2 1.3s linear infinite}
+@keyframes roll2{from{transform:translateY(-100%)}to{transform:translateY(480%)}}
 nav{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px}
 
 /* Push-keys, as on the front of an old set: they stand proud, sink when pressed, and light when on */
@@ -31,7 +51,7 @@ nav button:active,.plain:active{box-shadow:inset 0 3px 6px rgba(60,45,15,.6),0 0
 .land[hidden]{display:none}
 .land i{font:normal 28px/1 sans-serif}.land span{min-width:0}.land b{display:block;font-weight:650;line-height:1.2}.land small{color:var(--soft);font-size:13.5px}
 .land:active{background:#24201b}
-.pip #controls,.pip #ident,.pip #trouble,.pip #subs{display:none!important}
+.pip #controls,.pip #ident,.pip #osd,.pip #trouble,.pip #subs{display:none!important}
 .chip.on{color:var(--glass);box-shadow:inset 0 3px 6px #000,0 0 0 1px #000,0 0 0 2px #3c3833}
 .keys button:focus,.keys .card:focus .pic{outline:3px solid var(--glass);outline-offset:4px}
 .keys .card:focus,.keys #seek:focus{outline:none}
@@ -191,4 +211,5 @@ main::-webkit-scrollbar,nav::-webkit-scrollbar,.strip::-webkit-scrollbar,.groups
   #controls{padding-top:8px}.now{margin-bottom:6px}.now strong{font-size:18px}#seekRow{margin:4px 0 8px}
   #player:not(.quiet) #subs{bottom:calc(var(--panel,194px) + 10px)}
 }
+@media (prefers-reduced-motion:reduce){.vhs .rw b,.vhs #browse::before,#track,.rew{animation:none!important}.vhs #browse::before,#track{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

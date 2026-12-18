@@ -81,6 +81,7 @@
     }
     token++;
     main.textContent = ''; main.scrollTop = 0;
+    if (tape && !still && view !== 'countries') { main.classList.remove('rew'); void main.offsetWidth; main.classList.add('rew'); }   // a short tracking wobble, as when a tape is wound on
     var tab = stack[0].view;
     document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === tab); });
     views[view](arg, token);
@@ -231,7 +232,9 @@
       saved.forEach(function (i) { add(grid, card(i, 'saved')); });
       add(page, el('h2', '', 'Saved'), grid);
     } else add(page, note('Nothing saved yet. Open something you like and choose Save to my list.', 'Browse decades', function () { show('decades', null, { root: true }); }));
-    add(page, note('Videos come from the Internet Archive and channel addresses from the public iptv-org and Free-TV lists. Dialback hosts none of them. © 2026 Leigh McEnderry'));
+    var fx = button('plain', 'Tape effects: ' + (tape ? 'on' : 'off'), function () { tape = !tape; save('tape', tape); document.body.classList.toggle('vhs', tape); fx.textContent = 'Tape effects: ' + (tape ? 'on' : 'off'); });
+    fx.dataset.key = 'tape'; add(page, el('h2', '', 'Look'), fx);
+    add(page, note('Videos come from the Internet Archive and channel addresses from the public iptv-org and Free-TV lists. Rewind << TV hosts none of them. © 2026 Leigh McEnderry'));
   };
 
   /* ---------- One item ---------- */
@@ -452,12 +455,25 @@
     if (on) { if (document.activeElement && $('controls').contains(document.activeElement)) document.activeElement.blur(); }
     else hideTimer = setTimeout(function () { if (video.paused || !$('trouble').hidden) return; if ($('spinner').hidden) quiet(true); else quiet(false); }, 4500);
   }
+  /* ---------- VHS skin ---------- */
+  var tape = load('tape', true), osdTimer = 0, osdAt = 0;
+  document.body.classList.toggle('vhs', tape);
+  /* The on-screen display of a video recorder: REW, FF, PLAY, PAUSE. */
+  function osd(text, stay) {
+    if (!tape) return;
+    var wait = /REW|FF/.test($('osd').textContent) && !$('osd').hidden && !/REW|FF/.test(text) ? Math.max(0, 1100 - (Date.now() - osdAt)) : 0;
+    clearTimeout(osdTimer);
+    osdTimer = setTimeout(function () {                      // REW or FF stays up long enough to read before PLAY
+      $('osd').textContent = text; $('osd').hidden = false; osdAt = Date.now();
+      if (!stay) osdTimer = setTimeout(function () { $('osd').hidden = true; }, 2600);
+    }, wait);
+  }
   var snowing = 0, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function tuningIn(on) {
     $('spinner').hidden = !on;
     // Snow only when there is no picture yet; while buffering, the last frame stays visible.
     var show = on && video.readyState < 2;
-    $('snow').hidden = !show; clearInterval(snowing);
+    $('snow').hidden = !show; $('track').hidden = !show || !tape; clearInterval(snowing);
     if (show) { flake(); if (!still) snowing = setInterval(flake, 70); }
   }
   function flake() {
@@ -825,8 +841,11 @@
     function again() { $('trouble').hidden = true; tuningIn(true); now.url = 0; now.refused = {}; source(); }
   }
   video.onloadedmetadata = function () { fit(); if (now && !now.live && now.from && now.from < video.duration - 5) video.currentTime = now.from; subs(); paint(); };
-  video.onplaying = function () { run(); fit(); if (now && now.askedNo) { save('saidNo', Date.now()); now.askedNo = false; } tuningIn(false); $('trouble').hidden = true; keepAwake(true); drawButtons(); quiet(false); if (now && now.live) { setState(now.channel, 'up'); if (now.kept !== now.channel) { now.kept = now.channel; drawButtons(); seenChannel(now.channel); } } };
+  video.onplaying = function () { run(); if (!$('osd').hidden || video.currentTime < 2) osd('PLAY \u25b6'); fit(); if (now && now.askedNo) { save('saidNo', Date.now()); now.askedNo = false; } tuningIn(false); $('trouble').hidden = true; keepAwake(true); drawButtons(); quiet(false); if (now && now.live) { setState(now.channel, 'up'); if (now.kept !== now.channel) { now.kept = now.channel; drawButtons(); seenChannel(now.channel); } } };
   video.onresize = fit;
+  video.addEventListener('pause', function () { if (now && !player.hidden && !video.ended && video.readyState > 1) osd('PAUSE \u275a\u275a', true); });
+  var seekFrom = 0; video.addEventListener('seeking', function () { if (now && !now.live && Math.abs(video.currentTime - seekFrom) > 3) osd(video.currentTime < seekFrom ? '\u25c0\u25c0 REW' : 'FF \u25b6\u25b6', true); });
+  video.addEventListener('timeupdate', function () { if (!video.seeking) seekFrom = video.currentTime; });
   video.onwaiting = function () { if (!now) return; tuningIn(true); if (video.currentTime > 1 && !video.seeking) ranDry(); };
 
   /* ---------- Keeping the picture moving ---------- */
@@ -882,7 +901,7 @@
     if (now.live) { if (!hls) liveDown(); } else nextSource();
   };
 
-  var identTimer;
+  var identTimer, heading = 0;
   var speed = 0;
   function otherAddress() {                                 // same channel, next known address
     if (!now || !now.live) return;
@@ -893,11 +912,14 @@
   }
   function playLive(channel, rows, tried) {
     channel = rows.filter(function (c) { return same(c, channel); })[0] || channel;      // saved copies stand for the channel in the list
+    var was = now && now.live ? now.rows.indexOf(now.channel) : -1, to = rows.indexOf(channel);
+    if (was >= 0 && to >= 0 && to !== was) heading = (to < was && !(was === rows.length - 1 && to === 0)) || (was === 0 && to === rows.length - 1) ? -1 : 1;
     remember(); release();
     now = { live: true, channel: channel, rows: rows, tried: tried || 0 };
     stuck = 0; newPicture();
     basic = compare = false; plainPicture(); video.removeAttribute('crossorigin');
     var mine = now, number = rows.indexOf(channel) + 1;
+    osd(heading < 0 ? '\u25c0\u25c0 REW' : heading > 0 ? 'FF \u25b6\u25b6' : 'PLAY \u25b6', true); heading = 0;
     $('nowTitle').textContent = channel.name; $('nowPart').textContent = channel.group;
     $('seekRow').style.display = 'none';
     $('ident').hidden = false; $('ident').textContent = number + '  ' + channel.name;
@@ -921,7 +943,7 @@
         if (d.type === Hls.ErrorTypes.NETWORK_ERROR && video.currentTime > 0 && rescued++ < 3) return hls.startLoad();
         otherAddress();
       });
-      hls.subtitleDisplay = false;                             // shown in Dialback's own style instead
+      hls.subtitleDisplay = false;                             // shown in the app's own style instead
       hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, function () { if (mine === now) { pickOwn(); drawButtons(); } });
       ears.attach(hls, Hls);
       hls.loadSource(channel.url); hls.attachMedia(video);
