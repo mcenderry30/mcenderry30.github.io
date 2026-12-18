@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dialback: free TV from around the world</title>
+<meta name="description" content="Dialback is an Android app by Leigh McEnderry for free live TV from 194 countries and classic shows from the Internet Archive. This is the web preview.">
+<meta name="theme-color" content="#0b0a09">
+<link rel="preconnect" href="https://archive.org">
+<link rel="stylesheet" href="app.css">
+<style>
+#preview{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:8px max(var(--pad),env(safe-area-inset-left));background:#1b1916;border-bottom:1px solid #2e2a25;font-size:14px;color:var(--soft)}
+#preview span{flex:1 1 300px}
+#preview a{color:var(--glass);font-weight:650;text-decoration:none}#preview a:hover,#preview a:focus-visible{text-decoration:underline}
+#preview button{margin-left:auto;background:none;border:0;color:var(--soft);font-size:22px;line-height:1;padding:2px 6px;cursor:pointer}
+#player:not([hidden])~#preview,body:has(#player:not([hidden])) #preview{display:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="smooth1" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation=".7" edgeMode="duplicate"/></filter>
+  <filter id="smooth2" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="1.3" edgeMode="duplicate"/></filter>
+  <filter id="sharp1" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 -.35 0 -.35 2.4 -.35 0 -.35 0"/></filter>
+  <filter id="sharp2" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 -.7 0 -.7 3.8 -.7 0 -.7 0"/></filter>
+</svg>
+<div id="preview" role="note"><span>Web preview of an Android app. Some channels, translation and the small window only work in the app.</span>
+  <a href="Dialback-1.6.apk" download>Get the Android app (11 MB)</a><a href="../">Leigh's portfolio</a><button type="button" aria-label="Hide this note" onclick="this.parentNode.remove()">×</button></div>
+<div id="browse">
+  <header>
+    <div class="mark">Dialback</div>
+    <nav aria-label="Main">
+      <button data-go="decades">Decades</button>
+      <button data-go="live">Live TV</button>
+      <button data-go="search">Search</button>
+      <button data-go="saved">My list</button>
+    </nav>
+  </header>
+  <main id="main"></main>
+</div>
+<section id="player" hidden aria-label="Player">
+  <canvas id="glow" width="32" height="18"></canvas>
+  <video id="video" playsinline preload="auto"></video>
+  <canvas id="picture" hidden></canvas>
+  <canvas id="snow" width="200" height="112" hidden></canvas>
+  <div id="lines"></div>
+  <div id="subs" hidden></div>
+  <div id="tap"></div>
+  <div id="spinner" hidden>Tuning in</div>
+  <div id="ident" hidden></div>
+  <div id="controls">
+    <div class="now"><strong id="nowTitle"></strong><span id="nowPart"></span></div>
+    <div id="seekRow"><span id="timeNow">0:00</span>
+      <button id="seek" aria-label="Position. Left and right to move"><i id="seekFill"></i></button>
+      <span id="timeAll">0:00</span></div>
+    <div class="buttons" id="buttons"></div>
+  </div>
+  <div id="trouble" hidden><p id="troubleText"></p><div class="buttons" id="troubleButtons"></div></div>
+</section>
+<script src="hls.min.js"></script>
+<script src="core.js"></script>
+<script src="screen.js"></script>
+<script src="picture.js"></script>
+<script src="translate.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
