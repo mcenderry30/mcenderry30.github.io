@@ -216,3 +216,164 @@ main::-webkit-scrollbar,nav::-webkit-scrollbar,.strip::-webkit-scrollbar,.groups
 @media (prefers-reduced-motion:reduce){.vhs .rw b,.vhs #browse::before,#track,.rew{animation:none!important}.vhs #browse::before,#track{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #stats{position:absolute;left:14px;top:14px;margin:0;padding:10px 13px;border-radius:6px;background:rgba(0,0,0,.72);color:#e8e2d6;font:12.5px/1.45 ui-monospace,monospace;white-space:pre;pointer-events:none;z-index:3}
+
+/* ======================================================================================================
+   Modern look (the default). Everything below applies only with body.modern, so the classic old-TV look
+   above stays exactly as it was. True black for the OLED screen, warm white text, the brand's amber only
+   for what is selected, and the logo's red for live TV. One loud thing: the decade numbers on Home.
+   ====================================================================================================== */
+.hero,.groupTitle,main>.art{display:none}
+body.modern{--m-surface:#1a1917;--m-line:rgba(255,255,255,.08);--text:#f5f3ef;--soft:#a39e95;--glass:#ffb52e;--live:#e5372b;font-size:16px}
+body.modern .looks{display:flex;flex-wrap:wrap;gap:10px;padding:4px var(--pad) 10px}
+.looks{padding:4px var(--pad) 10px}
+
+/* Header: a quiet wordmark and text tabs */
+body.modern header{padding-top:max(18px,env(safe-area-inset-top));padding-bottom:6px}
+body.modern .mark{font:700 25px/1 Instrument,sans-serif;letter-spacing:-.03em;color:var(--text);gap:.12em}
+body.modern .rw{font-size:.72em}
+body.modern nav{gap:4px}
+body.modern nav button{background:none;box-shadow:none;text-shadow:none;color:var(--soft);font-weight:600;padding:8px 15px;border-radius:999px;margin:0;transition:color .15s,background .15s}
+body.modern nav button.on{background:rgba(255,255,255,.1);color:var(--text);box-shadow:none;transform:none}
+body.modern nav button:active{transform:none;box-shadow:none;background:rgba(255,255,255,.14)}
+
+/* Buttons: solid white for the main action, frosted glass for the rest */
+body.modern .solid,body.modern .plain{font-weight:650;border-radius:9px;padding:11px 20px;text-shadow:none;transform:none;transition:background .15s,transform .1s}
+body.modern .solid{background:var(--text);color:#000;box-shadow:none}
+body.modern .plain{background:rgba(255,255,255,.13);color:var(--text);box-shadow:none;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+body.modern .plain.on{background:rgba(255,181,46,.2);color:var(--glass);box-shadow:inset 0 0 0 1px rgba(255,181,46,.45)}
+body.modern .solid:active,body.modern .plain:active{transform:scale(.97);box-shadow:none}
+body.modern.keys button:focus{outline:3px solid var(--glass);outline-offset:3px}
+
+/* Home: the decades as large numerals, the chosen one bright */
+body.modern .dial{height:auto;margin:2px 0 0;border:0;background:none;box-shadow:none;color:var(--text);overflow-x:auto;scrollbar-width:none}
+body.modern .dial::-webkit-scrollbar{display:none}
+body.modern .dial .scale{position:static;display:flex;gap:6px;width:max-content;padding:0 var(--pad)}
+body.modern .dial button{height:auto;opacity:1;padding:4px 10px;border-radius:10px}
+body.modern .dial button::before,body.modern .dial button::after,body.modern .needle{display:none}
+body.modern .dial button span,body.modern .dial button.on span{position:static;display:block;margin:0;font:650 46px/1.1 Instrument,sans-serif;letter-spacing:-.04em;color:rgba(245,243,239,.2);font-variant-numeric:tabular-nums;transition:color .2s}
+body.modern .dial button.on span{color:var(--text)}
+body.modern .dial button:active span{color:rgba(245,243,239,.5)}
+body.modern.keys .dial button:focus{background:rgba(255,255,255,.06);outline:3px solid var(--glass);outline-offset:0}
+
+/* Home: the featured title for the decade */
+body.modern .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:34px;align-items:center;position:relative;overflow:hidden;
+  margin:16px var(--pad) 30px;padding:38px 40px;min-height:320px;border-radius:18px;background:var(--m-surface);isolation:isolate}
+body.modern .hero .art{position:absolute;inset:-60px;z-index:-2;background:center/cover no-repeat;filter:blur(46px) saturate(1.5) brightness(.6);transform:scale(1.1)}
+body.modern .hero::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.25) 70%,transparent)}
+body.modern .hero h1{font-size:42px;line-height:1.04;font-weight:700;letter-spacing:-.03em;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.modern .hero .facts{color:var(--soft);margin:10px 0 0;font-size:15px}
+body.modern .hero .about{color:rgba(245,243,239,.82);margin-top:12px;max-width:50ch;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.modern .hero .about:empty{display:none}
+body.modern .hero .actions{margin-top:22px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+body.modern .hero .actions button{margin:0}
+body.modern .hero .still{aspect-ratio:4/3;border-radius:12px;background:#000 center/cover no-repeat;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+body.modern .hero:not(.ready) .text,body.modern .hero:not(.ready) .still{visibility:hidden}
+body.modern .lead{padding:0 var(--pad) 22px}
+body.modern .lead p{font-size:15px}
+
+/* Rows of titles */
+body.modern .shelf{margin-bottom:26px}
+body.modern .shelf h2,body.modern .page h2{font-size:21px;font-weight:650;letter-spacing:-.015em;margin-bottom:6px}
+body.modern .card{padding:8px;border-radius:12px}
+body.modern .card .pic{border-radius:9px;box-shadow:none;background-color:var(--m-surface);transition:transform .18s ease,box-shadow .18s}
+body.modern .card .pic::after{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);border-radius:inherit}
+body.modern .card .pic i{height:4px;background:var(--live)}
+body.modern .card b{font-size:15px;font-weight:600;margin-top:11px}
+body.modern .card small{font-size:13.5px}
+body.modern .card:active .pic{transform:scale(.97)}
+body.modern.keys .card:focus .pic{outline:3px solid var(--text);outline-offset:3px;transform:scale(1.03)}
+body.modern.keys .card:focus b{color:var(--text)}
+body.modern .card.ghost .pic{background:var(--m-surface)}
+body.modern .note{color:var(--soft)}
+
+/* One title */
+body.modern main{position:relative}
+body.modern main>.art{display:block;position:absolute;left:0;right:0;top:-80px;height:640px;z-index:0;pointer-events:none;background:center/cover no-repeat;
+  filter:blur(54px) saturate(1.4) brightness(.5);transform:scale(1.15);-webkit-mask-image:linear-gradient(#000 35%,transparent);mask-image:linear-gradient(#000 35%,transparent)}
+body.modern .item{position:relative;z-index:1;grid-template-columns:minmax(0,1fr) minmax(0,40%);gap:40px;padding:34px var(--pad) 10px;align-items:center}
+body.modern .item .big{order:2;height:auto;aspect-ratio:4/3;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+body.modern .item .big::after{display:none}
+body.modern .item .words{padding-left:0}
+body.modern .item h1{font-size:44px;line-height:1.04;letter-spacing:-.03em;text-wrap:balance}
+body.modern .item .facts{margin:10px 0 22px;font-size:15px}
+body.modern .item .about{color:rgba(245,243,239,.82);line-height:1.55;margin-top:20px}
+body.modern .actions{padding:0}
+body.modern .actions button{margin:0 10px 10px 0}
+body.modern .parts{position:relative;z-index:1;padding:18px calc(var(--pad) - 10px)}
+body.modern .parts h2{padding:0 10px;font-size:21px;font-weight:650;margin-bottom:10px}
+body.modern .part,body.modern .row{border-radius:10px;border-bottom:0;padding:13px 12px;margin:0;width:100%;box-shadow:inset 0 -1px 0 var(--m-line)}
+body.modern .part em,body.modern .row em{font:600 15px/1 Instrument,sans-serif;font-variant-numeric:tabular-nums;color:var(--soft);background:none;box-shadow:none;min-width:38px;text-align:left;margin-right:8px}
+body.modern .part:active,body.modern .row:active{background:rgba(255,255,255,.06)}
+body.modern.keys .row:focus,body.modern.keys .part:focus{background:rgba(255,255,255,.08);outline:2px solid var(--glass);outline-offset:-2px}
+
+/* Live TV guide */
+body.modern .live{grid-template-columns:220px 1fr;padding-top:10px}
+body.modern .groups{padding-right:6px}
+body.modern .chip{background:none;box-shadow:none;text-shadow:none;color:var(--soft);font-weight:600;font-size:15px;border-radius:9px;padding:10px 14px;margin:1px 0;width:100%;transform:none}
+body.modern .chip.all{color:var(--text);background:none}
+body.modern .chip.on{color:var(--text);background:rgba(255,255,255,.08);box-shadow:inset 3px 0 0 var(--glass)}
+body.modern .chip:active{background:rgba(255,255,255,.06)}
+body.modern .groupTitle{display:block;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.03em;margin:4px 0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.modern .side{padding-left:28px}
+body.modern .field input{background:var(--m-surface);border:1px solid transparent;border-radius:11px;box-shadow:none;padding:12px 16px}
+body.modern .field input:focus{border-color:rgba(255,181,46,.7)}
+body.modern .kinds{gap:8px;padding:2px 0 14px}
+body.modern .kinds .chip{width:auto;margin:0;border-radius:999px;padding:7px 14px;font-size:14px;color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+body.modern .kinds .chip.on{background:var(--text);color:#000;box-shadow:none}
+body.modern .tally{font-size:14px;padding:0 2px 8px}
+body.modern .tally .plain{padding:6px 12px;font-size:13.5px}
+body.modern .row b{font-weight:600}
+body.modern .row span{font-size:13.5px}
+body.modern .row span::after{width:8px;height:8px;margin-left:9px;vertical-align:1px;background:#4a4740;box-shadow:none}
+body.modern .row.up span{color:var(--soft)}
+body.modern .row.up span::after{background:var(--live);box-shadow:0 0 0 3px rgba(229,55,43,.22)}
+body.modern .row.down span::after{background:#3a3833}
+body.modern .lands{gap:10px}
+body.modern .land{background:var(--m-surface);box-shadow:none;border-radius:12px}
+
+/* Player: picture first, controls on a soft shade */
+body.modern #controls{border-top:0;padding:70px var(--pad) max(14px,env(safe-area-inset-bottom));box-shadow:none;
+  background:linear-gradient(transparent,rgba(0,0,0,.6) 38%,rgba(0,0,0,.88))}
+body.modern .now strong{font-size:26px;font-weight:700;letter-spacing:-.02em}
+body.modern .now span{font-size:15px}
+body.modern #seek::before{top:13px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);box-shadow:none}
+body.modern #seekFill{top:13px;height:4px;border-radius:2px;background:var(--text)}
+body.modern #seekFill::after{right:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--text)}
+body.modern .buttons{gap:10px}
+body.modern .buttons button{margin:0}
+body.modern .knob{background:rgba(255,255,255,.13);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:9px;padding:8px 16px;gap:10px;box-shadow:none}
+body.modern .knob i{display:none}
+body.modern .knob span{display:flex;align-items:baseline;gap:8px}
+body.modern .knob b{font-weight:650}
+body.modern .knob small{font-size:14px}
+body.modern .knob:not([data-level="0"]){box-shadow:inset 0 0 0 1px rgba(255,181,46,.45)}
+body.modern #ident{left:max(var(--pad),env(safe-area-inset-left));right:auto;top:max(20px,env(safe-area-inset-top));font:650 19px/1.2 Instrument,sans-serif;color:var(--text);text-align:left;
+  padding:9px 15px;border-radius:10px;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);text-shadow:none}
+body.modern #spinner{font:600 15px/1 Instrument,sans-serif;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 1px 6px #000}
+body.modern #spinner::before{content:'';width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--text);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+body.modern #snow,body.modern #track,body.modern #osd{display:none!important}
+body.modern #player.on #video,body.modern #player.on #picture{animation:fadein .3s ease-out}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+body.modern #trouble{background:rgba(26,25,23,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:16px;box-shadow:0 30px 80px #000,0 0 0 1px rgba(255,255,255,.08);padding:28px 28px 18px}
+
+@media (max-width:700px){
+  body.modern .dial button span,body.modern .dial button.on span{font-size:34px}
+  body.modern .hero{display:block;padding:26px 22px;min-height:0;margin-top:12px}
+  body.modern .hero .still{display:none}
+  body.modern .hero h1{font-size:32px}
+  body.modern .item h1{font-size:34px}
+  body.modern .item{padding-top:18px}body.modern .item .big{margin-bottom:22px}
+  body.modern .groupTitle{font-size:28px}
+  body.modern .groups{display:flex;gap:6px}
+  body.modern .chip{width:auto;border-radius:999px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);padding:8px 14px}
+  body.modern .chip.on{background:var(--text);color:#000;box-shadow:none}
+  body.modern .side{padding-left:0}
+}
+@media (max-height:460px) and (min-width:701px){
+  body.modern .dial button span,body.modern .dial button.on span{font-size:30px}
+  body.modern .hero{min-height:0;padding:22px 28px}
+  body.modern .hero h1{font-size:30px}
+  body.modern #controls{padding-top:40px}
+}
+body.modern .dial{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent)}

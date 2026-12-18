@@ -146,11 +146,33 @@
     add(lead, words, button('solid', 'Surprise me', function () {
       if (loaded.length) openAndPlay(loaded[Math.floor(Math.random() * loaded.length)]);
     }));
-    add(main, dial, lead, body);
+    var hero = el('section', 'hero'), heroArt = el('div', 'art'), heroStill = el('div', 'still'), heroText = el('div', 'text');
+    var heroTitle = el('h1'), heroFacts = el('p', 'facts'), heroAbout = el('p', 'about'), heroActs = el('div', 'actions'), featured = null;
+    add(hero, heroArt, add(heroText, heroTitle, heroFacts, heroAbout, heroActs), heroStill);
+    add(main, dial, hero, lead, body);
+    /* The featured title for the decade, shown big at the top (modern look only). */
+    function feature(item) {
+      if (featured) return; featured = item; hero.classList.add('ready');
+      var pic = 'url("' + C.thumb(item.id) + '")';
+      heroArt.style.backgroundImage = pic; heroStill.style.backgroundImage = pic;
+      heroTitle.textContent = item.title; heroFacts.textContent = item.year || ''; heroAbout.textContent = '';
+      heroActs.textContent = '';
+      var play = button('solid', 'Play', function () { openAndPlay(item); }); play.dataset.key = 'hero/play';
+      var more = button('plain', 'More info', function () { show('item', item); }); more.dataset.key = 'hero/info';
+      var keep = button('plain', '', function () { toggleSaved(item); kl(); }); keep.dataset.key = 'hero/keep';
+      function kl() { keep.textContent = isSaved(item.id) ? 'In my list' : 'Add to my list'; keep.classList.toggle('on', isSaved(item.id)); }
+      kl(); add(heroActs, play, more, keep);
+      var mine = tune.n;
+      details(item.id).then(function (d) {
+        if (mine !== tune.n || featured !== item) return;
+        var a = plain(d.description || ''); heroAbout.textContent = a.length > 260 ? a.slice(0, a.lastIndexOf(' ', 250)) + '…' : a;
+        var n = d.parts.length; heroFacts.textContent = [d.year || item.year, n > 1 ? n + ' videos' : n && d.parts[0].length ? C.clock(d.parts[0].length) : ''].filter(Boolean).join(', ');
+      }, function () {});
+    }
 
     function tune() {
       var mine = ++tune.n;
-      loaded = [];
+      loaded = []; featured = null; hero.classList.remove('ready');
       scale.querySelectorAll('button').forEach(function (b) {
         var on = Number(b.dataset.decade) === decade;
         b.classList.toggle('on', on);
@@ -167,6 +189,7 @@
         function fill(items) {
           items = items.filter(function (i) { return !ids[i.id]; });
           items.forEach(function (i) { ids[i.id] = 1; loaded.push(i); add(s.strip, card(i, def.title)); });
+          if (!featured && items.length) feature(items[Math.floor(Math.random() * Math.min(6, items.length))]);
         }
         search(q).then(function (items) {
           if (mine !== tune.n || t !== token) return;
@@ -232,8 +255,14 @@
       saved.forEach(function (i) { add(grid, card(i, 'saved')); });
       add(page, el('h2', '', 'Saved'), grid);
     } else add(page, note('Nothing saved yet. Open something you like and choose Save to my list.', 'Browse decades', function () { show('decades', null, { root: true }); }));
-    var fx = button('plain', 'Tape effects: ' + (tape ? 'on' : 'off'), function () { tape = !tape; save('tape', tape); document.body.classList.toggle('vhs', tape); fx.textContent = 'Tape effects: ' + (tape ? 'on' : 'off'); });
-    fx.dataset.key = 'tape'; add(page, el('h2', '', 'Look'), fx);
+    var looks = el('div', 'looks');
+    var lk = button('plain' + (classic ? ' on' : ''), 'Classic TV look', function () { classic = !classic; save('classic', classic); applyLook(); show('saved', null, { root: true }); });
+    lk.dataset.key = 'classic'; lk.setAttribute('aria-pressed', classic); add(looks, lk);
+    if (classic) {
+      var fx = button('plain' + (tapeWanted ? ' on' : ''), 'Tape effects', function () { tapeWanted = !tapeWanted; save('tape', tapeWanted); applyLook(); fx.classList.toggle('on', tapeWanted); fx.setAttribute('aria-pressed', tapeWanted); });
+      fx.dataset.key = 'tape'; fx.setAttribute('aria-pressed', tapeWanted); add(looks, fx);
+    }
+    add(page, el('h2', '', 'Look'), looks);
     add(page, note('Videos come from the Internet Archive and channel addresses from the public iptv-org and Free-TV lists. Rewind << TV hosts none of them. © 2026 Leigh McEnderry'));
   };
 
@@ -255,6 +284,7 @@
   views.item = function (summary, t) {
     var box = el('div', 'item'), big = el('div', 'big'), words = el('div', 'words'), facts = el('p', 'facts', summary.year || ''), actions = el('div', 'actions');
     big.style.backgroundImage = 'url("' + C.thumb(summary.id) + '")';
+    var art = el('div', 'art'); art.style.backgroundImage = big.style.backgroundImage; add(main, art);
     add(words, el('h1', '', summary.title), facts, actions);
     add(main, add(box, big, words));
     var keep = button('plain', '', function () { toggleSaved(summary); label(); });
@@ -365,7 +395,8 @@
     var wrap = el('div', 'live'), groups = el('div', 'groups'), side = el('div', 'side');
     var field = el('div', 'field'), input = el('input'), tally = el('div', 'tally'), list = el('div', 'channels'), kinds = el('div', 'kinds');
     input.type = 'search'; input.placeholder = 'Find a channel, country or topic'; input.setAttribute('aria-label', 'Find a channel, country or topic'); input.dataset.key = 'find';
-    add(main, add(wrap, groups, add(side, add(field, input), kinds, tally, list)));
+    var heading = el('h1', 'groupTitle');
+    add(main, add(wrap, groups, add(side, heading, add(field, input), kinds, tally, list)));
     tally.textContent = 'Getting the channel list';
     var run = 0, showDown = false;
     channels().then(function (g) {
@@ -402,6 +433,7 @@
           if (sport) rows = rows.filter(function (c) { return c.sport === sport; });
         }
         groups.querySelectorAll('.chip').forEach(function (b) { b.classList.toggle('on', !words && b.dataset.group === liveGroup); });
+        heading.textContent = words ? 'Results for \u201c' + words + '\u201d' : liveGroup;
         list.textContent = ''; list.scrollTop = 0; showDown = false; list.classList.add('hideDown');
         var waiting = [], busy = 0, shown = 0, byTopic = words || rows.some(function (c) { return c.group !== rows[0].group; });
         // Only channels scrolled into view are drawn and checked, so a country with hundreds stays quick.
@@ -468,8 +500,13 @@
     else hideTimer = setTimeout(function () { if (video.paused || !$('trouble').hidden) return; if ($('spinner').hidden) quiet(true); else quiet(false); }, 4500);
   }
   /* ---------- VHS skin ---------- */
-  var tape = load('tape', true), osdTimer = 0, osdAt = 0;
-  document.body.classList.toggle('vhs', tape);
+  /* Two looks: the modern one by default, or the classic old-TV set (with optional tape effects). */
+  var classic = load('classic', false), tapeWanted = load('tape', true), tape = false, osdTimer = 0, osdAt = 0;
+  function applyLook() {
+    tape = classic && tapeWanted;
+    document.body.classList.toggle('modern', !classic); document.body.classList.toggle('vhs', tape);
+  }
+  applyLook();
   /* The on-screen display of a video recorder: REW, FF, PLAY, PAUSE. */
   function osd(text, stay) {
     if (!tape) return;
@@ -484,7 +521,7 @@
   function tuningIn(on) {
     $('spinner').hidden = !on;
     // Snow only when there is no picture yet; while buffering, the last frame stays visible.
-    var show = on && video.readyState < 2;
+    var show = on && video.readyState < 2 && classic;            // the modern look shows a plain loading ring instead
     $('snow').hidden = !show; $('track').hidden = !show || !tape; clearInterval(snowing);
     if (show) { flake(); if (!still) snowing = setInterval(flake, 70); }
   }
