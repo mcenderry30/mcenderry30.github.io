@@ -493,7 +493,7 @@
     for (var i = 0; i < p.length; i += 4) { p[i] = p[i + 1] = p[i + 2] = Math.random() * 190; p[i + 3] = 255; }
     c.putImageData(d, 0, 0);
   }
-  function openPlayer() {
+  function openPlayer() { if (now && !now.asked) now.asked = performance.now(); setTimeout(showStats, 0);
     if (player.hidden) { wide(true); before = document.activeElement; player.classList.add('on'); setTimeout(function () { player.classList.remove('on'); }, 500); }
     player.hidden = false; $('trouble').hidden = true; tuningIn(true);
     keepAwake(true); quiet(false);
@@ -508,7 +508,7 @@
   }
   function stop() {
     if (translating) translateOff(); asking = false;
-    remember(); now = null; tuning = compare = false; plainPicture(); subs(); release(); clearTimeout(hideTimer); clearTimeout(identTimer);
+    remember(); now = null; tuning = crtTuning = compare = false; showStats(); plainPicture(); subs(); release(); clearTimeout(hideTimer); clearTimeout(identTimer);
     player.hidden = true; tuningIn(false); keepAwake(false); wide(false);
     if (afterWatching) { var go = afterWatching; afterWatching = null; go(); }
     var here = stack[stack.length - 1];
@@ -552,7 +552,7 @@
   if (window.ResizeObserver) new ResizeObserver(function () { player.style.setProperty('--panel', $('controls').offsetHeight + 'px'); }).observe($('controls'));   // subtitles sit just above the buttons
   setInterval(glow, 160); setInterval(lookAtEdges, 1000);
 
-  function crt() { var c = player.classList.toggle('crt'); save('crt', c); drawButtons(); }
+  function crt() { tvOn = !tvOn; save('crt', tvOn); if (!tvOn) crtTuning = false; tunePicture(); }
   function drawButtons() {
     var b = $('buttons'), at = document.activeElement && document.activeElement.dataset.act;
     b.textContent = '';
@@ -561,21 +561,31 @@
       if (sticky) x.setAttribute('aria-pressed', cls);
       x.dataset.act = act; add(b, x);
     };
-    var knob = function (act, name, level, fn) {
-      var x = playButton('', 'knob', fn), words = el('span');
-      x.dataset.act = act; x.dataset.level = level; x.setAttribute('aria-label', name + ': ' + LEVEL[level]);
-      add(b, add(x, el('i'), add(words, el('b', '', name), el('small', '', LEVEL[level]))));
+    var knob = function (act, name, level, fn, words4) {
+      var names = words4 || LEVEL, x = playButton('', 'knob', fn), words = el('span');
+      x.dataset.act = act; x.dataset.level = level; x.dataset.steps = names.length; x.setAttribute('aria-label', name + ': ' + names[level]);
+      add(b, add(x, el('i'), add(words, el('b', '', name), el('small', '', names[level]))));
     };
     if (!now) return;
     if (now.live) $('nowPart').textContent = asking ? 'English subtitles for live TV, made on this device. It needs one download, so use Wi-Fi.' : now.channel.group;
+    if (tuning && crtTuning) {
+      TV.forEach(function (e) {
+        knob('tv' + e[0], e[1], tvLevels[e[0]], function () { tvLevels[e[0]] = (tvLevels[e[0]] + 1) % 4; save('crtLevels', tvLevels); drawButtons(); paintFrame(); }, TV_LEVEL);
+      });
+      put('tvreset', 'Reset', 'plain', function () { tvLevels = defaultLevels(); save('crtLevels', tvLevels); drawButtons(); paintFrame(); });
+      put('tvback', 'Back', 'plain', function () { crtTuning = false; drawButtons(); if (usingKeys) focusPlay(); });
+      return refocus();
+    }
     if (tuning) {
       knob('smooth', 'Smooth', smooth, function () { smooth = (smooth + 1) % 3; save('smooth', smooth); tunePicture(); });
       knob('upscale', 'Upscale', upscale, function () { upscale = (upscale + 1) % 3; save('upscale', upscale); tunePicture(); });
-      if ((smooth || upscale) && !basic) put('compare', 'Compare', compare, function () { compare = !compare; tunePicture(); });
+      if ((smooth || upscale || tvOn) && !basic) put('compare', 'Compare', compare, function () { compare = !compare; tunePicture(); });
       put('look', 'Size: ' + F.NAMES[sizing], 'plain', look);
       put('trim', 'Trim edges', trim, function () { trim = !trim; save('trim', trim); newPicture(); fit(); drawButtons(); });
-      put('crt', 'Old TV look', player.classList.contains('crt'), crt);
-      put('done', 'Done', 'plain', function () { tuning = false; compare = false; drawButtons(); paintFrame(); if (usingKeys) focusPlay(); });
+      put('stats', 'Stream stats', statsOn, function () { statsOn = !statsOn; save('stats', statsOn); showStats(); drawButtons(); });
+      put('crt', 'CRT display effect', tvOn, crt);
+      if (tvOn) put('tvset', 'CRT settings', 'plain', function () { crtTuning = true; drawButtons(); if (usingKeys) focusPlay(); });
+      put('done', 'Done', 'plain', function () { tuning = false; crtTuning = false; compare = false; drawButtons(); paintFrame(); if (usingKeys) focusPlay(); });
       return refocus();
     }
     if (now.live) {
@@ -709,20 +719,71 @@
   /* ---------- Picture filters ---------- */
   var LEVEL = ['off', 'light', 'strong'], smooth = load('smooth', 0), upscale = load('upscale', 0);
   var compare = false, tuning = false, basic = false, filters = new Picture(video, $('picture'));
+  /* CRT display effect: one more step on the graphics chip, drawn over the clean picture and removed completely when off.
+     Each effect has four settings: off, light, medium, strong. */
+  var TV_LEVEL = ['off', 'light', 'medium', 'strong'];
+  var TV = [                                       // key, name, value at each setting, starting setting
+    ['scan', 'Scanlines', [0, 0.45, 0.7, 0.9], 2], ['mask', 'Phosphor stripes', [0, 0.22, 0.4, 0.6], 1],
+    ['glow', 'Glow', [0, 0.35, 0.6, 0.9], 2], ['curve', 'Curved glass', [0, 0.06, 0.12, 0.2], 2],
+    ['fringe', 'Colour fringes', [0, 0.6, 1.2, 2], 1], ['bleed', 'Colour bleed', [0, 1.5, 2.5, 4], 2],
+    ['noise', 'Noise and interference', [0, 0.4, 0.8, 1.3], 1], ['flicker', 'Flicker', [0, 0.5, 1, 1.6], 1],
+    ['wobble', 'Wobble', [0, 0.5, 1, 1.8], 1], ['track', 'Tracking', [0, 0.5, 1, 1.6], 1],
+    ['after', 'Afterglow', [0, 0.3, 0.45, 0.6], 1], ['glass', 'Reflections', [0, 0.6, 1, 1.5], 1]];
+  function defaultLevels() { var o = {}; TV.forEach(function (e) { o[e[0]] = e[3]; }); return o; }
+  var tvOn = load('crt', false) === true, crtTuning = false, tvLevels = defaultLevels(), tvTrack = { at: 0, next: 0, y: 0.5, len: 0.5 };
+  (function () { var kept = load('crtLevels', null); if (kept) TV.forEach(function (e) { if (kept[e[0]] >= 0 && kept[e[0]] <= 3) tvLevels[e[0]] = kept[e[0]]; }); })();
+  function tvState() {
+    var v = {}, t = performance.now() / 1000;
+    TV.forEach(function (e) { v[e[0]] = e[2][tvLevels[e[0]]]; });
+    if (still) { v.flicker = 0; v.track = 0; v.wobble = Math.min(v.wobble, 0.5); }       // the phone asks for less motion
+    var amp = 0;
+    if (v.track) {                                   // now and then the picture tears sideways for half a second
+      if (!tvTrack.next) tvTrack.next = t + 8 + Math.random() * 20;
+      if (t > tvTrack.next) { tvTrack.at = t; tvTrack.len = 0.35 + Math.random() * 0.5; tvTrack.y = 0.12 + Math.random() * 0.76; tvTrack.next = t + 12 + Math.random() * 30; }
+      var k = (t - tvTrack.at) / tvTrack.len; if (k >= 0 && k < 1) amp = v.track * Math.sin(Math.PI * k);
+    }
+    return { A: [v.scan, v.mask, v.glow, v.curve], B: [v.fringe, v.bleed, v.noise, v.flicker], C: [v.wobble, amp, tvTrack.y, v.glass],
+      decay: v.after, time: t, lines: Math.min(576, Math.max(240, video.videoHeight || 576)) };
+  }
+  function tvLite(on) { player.classList.toggle('crtLite', on); }
+
+  /* ---------- Stream stats: what the player is doing, for spotting slow channels ---------- */
+  var statsOn = load('stats', false) === true, statsTimer = 0, appReady = 0;
+  function showStats() {
+    clearInterval(statsTimer); $('stats').hidden = !(statsOn && now);
+    if (statsOn && now) { writeStats(); statsTimer = setInterval(writeStats, 1000); }
+  }
+  function writeStats() {
+    if (!now || player.hidden) return showStats();
+    var L = [], lv = hls && hls.levels && hls.levels[hls.currentLevel], q = video.getVideoPlaybackQuality && video.getVideoPlaybackQuality();
+    var mb = function (b) { return (b / 1e6).toFixed(b < 1e7 ? 2 : 1) + ' Mbps'; };
+    L.push('Picture after  ' + (now.shown ? (now.shown / 1000).toFixed(2) + ' s' : 'waiting'));
+    L.push('Size           ' + (video.videoWidth ? video.videoWidth + ' × ' + video.videoHeight : '–') + (lv && lv.videoCodec ? '  ' + lv.videoCodec.split('.')[0] : ''));
+    if (lv) L.push('Stream         ' + mb(lv.bitrate) + '  (' + (hls.autoLevelEnabled ? 'auto, ' : '') + (hls.currentLevel + 1) + ' of ' + hls.levels.length + ')');
+    if (hls && hls.bandwidthEstimate) L.push('Connection     ' + mb(hls.bandwidthEstimate));
+    L.push('Buffered       ' + ahead().toFixed(1) + ' s');
+    L.push('Stalls         ' + (now.stalls || 0));
+    if (q) L.push('Dropped frames ' + q.droppedVideoFrames + ' of ' + q.totalVideoFrames);
+    if (performance.memory) L.push('Memory         ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB');
+    if (appReady) L.push('App ready in   ' + (appReady / 1000).toFixed(2) + ' s');
+    $('stats').textContent = L.join('\n');
+  }
   var loop = 0, drawn = 0, since = 0, sinceFrames = 0;
   function tunePicture() { basic = false; drawButtons(); paintFrame(); run(); }
-  function plainPicture() { $('picture').hidden = true; video.style.filter = ''; }
+  function plainPicture() { $('picture').hidden = true; video.style.filter = ''; tvLite(false); }
   function simpleFilters() {                              // works on any source, but is less careful around edges
     $('picture').hidden = true; compare = false;
     video.style.filter = (smooth ? 'url(#smooth' + (upscale ? 2 : smooth) + ') ' : '') +
       (upscale ? 'url(#sharp' + (smooth ? 1 : upscale) + ')' : '');         // with both on, do not sharpen the grain back in
+    if (tvOn) video.style.filter += ' contrast(1.08) saturate(1.12) blur(.35px)';   // simple stand-in when the picture can't be read
+    tvLite(tvOn);
     if (!basic) { basic = true; if (tuning) drawButtons(); }
   }
   function paintFrame() {
-    if (!now || (!smooth && !upscale)) return plainPicture();
+    if (!now || (!smooth && !upscale && !tvOn)) return plainPicture();
     if (basic) return simpleFilters();
-    var r = filters.draw(smooth, upscale, compare);
-    if (r === 'ok') { video.style.filter = ''; $('picture').hidden = false; drawn++; }
+    var r = filters.draw(smooth, upscale, compare, tvOn ? tvState() : null);
+    if (r === 'ok') { video.style.filter = ''; tvLite(false); $('picture').hidden = false; drawn++; }
     else if (r === 'unsupported') simpleFilters();
     else if (r === 'blocked') {
       // Ask the source again for a copy the filters may read. If it refuses, source() falls back to simple filters.
@@ -734,9 +795,9 @@
   function run() {
     var mine = ++loop, next = video.requestVideoFrameCallback ? function (f) { video.requestVideoFrameCallback(f); } : requestAnimationFrame;
     since = Date.now(); sinceFrames = frames(); drawn = 0;
-    if (now && (smooth || upscale) && !basic) next(step);
+    if (now && (smooth || upscale || tvOn) && !basic) next(step);
     function step() {
-      if (mine !== loop || !now || basic || (!smooth && !upscale)) return;
+      if (mine !== loop || !now || basic || (!smooth && !upscale && !tvOn)) return;
       paintFrame();
       if (Date.now() - since > 3000) {                    // keeping up? if not, draw a smaller picture
         var made = frames() - sinceFrames;
@@ -806,7 +867,7 @@
   function source() {
     basic = false; plainPicture();
     // Ask for a readable picture (for trimming and filters) unless this source has said no lately.
-    var ask = (smooth || upscale || (trim && Date.now() - load('saidNo', 0) > 6048e5)) && !now.refused[now.url];
+    var ask = (smooth || upscale || tvOn || (trim && Date.now() - load('saidNo', 0) > 6048e5)) && !now.refused[now.url];
     if (ask) video.crossOrigin = 'anonymous'; else video.removeAttribute('crossorigin');
     stuck = 0; newPicture();
     video.src = now.urls[now.url];
@@ -853,12 +914,16 @@
     function again() { $('trouble').hidden = true; tuningIn(true); now.url = 0; now.refused = {}; source(); }
   }
   video.onloadedmetadata = function () { fit(); if (now && !now.live && now.from && now.from < video.duration - 5) video.currentTime = now.from; subs(); paint(); };
-  video.onplaying = function () { run(); if (!$('osd').hidden || video.currentTime < 2) osd('PLAY \u25b6'); fit(); if (now && now.askedNo) { save('saidNo', Date.now()); now.askedNo = false; } tuningIn(false); $('trouble').hidden = true; keepAwake(true); drawButtons(); quiet(false); if (now && now.live) { setState(now.channel, 'up'); if (now.kept !== now.channel) { now.kept = now.channel; drawButtons(); seenChannel(now.channel); } } };
+  video.onplaying = function () {
+    if (now && !now.shown) { now.shown = performance.now() - (now.asked || performance.now()); var was = now; setTimeout(function () { if (was === now) warmNeighbours(); }, 2000); }
+    onPlaying();
+  };
+  function onPlaying() { run(); if (!$('osd').hidden || video.currentTime < 2) osd('PLAY \u25b6'); fit(); if (now && now.askedNo) { save('saidNo', Date.now()); now.askedNo = false; } tuningIn(false); $('trouble').hidden = true; keepAwake(true); drawButtons(); quiet(false); if (now && now.live) { setState(now.channel, 'up'); if (now.kept !== now.channel) { now.kept = now.channel; drawButtons(); seenChannel(now.channel); } } };
   video.onresize = fit;
   video.addEventListener('pause', function () { if (now && !player.hidden && !video.ended && video.readyState > 1) osd('PAUSE \u275a\u275a', true); });
   var seekFrom = 0; video.addEventListener('seeking', function () { if (now && !now.live && Math.abs(video.currentTime - seekFrom) > 3) osd(video.currentTime < seekFrom ? '\u25c0\u25c0 REW' : 'FF \u25b6\u25b6', true); });
   video.addEventListener('timeupdate', function () { if (!video.seeking) seekFrom = video.currentTime; });
-  video.onwaiting = function () { if (!now) return; tuningIn(true); if (video.currentTime > 1 && !video.seeking) ranDry(); };
+  video.onwaiting = function () { if (!now) return; if (now.shown && video.currentTime > 1) now.stalls = (now.stalls || 0) + 1; tuningIn(true); if (video.currentTime > 1 && !video.seeking) ranDry(); };
 
   /* ---------- Keeping the picture moving ---------- */
   var stuck = 0, lastAt = 0, dry = [], holding = 0;
@@ -913,7 +978,7 @@
     if (now.live) { if (!hls) liveDown(); } else nextSource();
   };
 
-  var identTimer, heading = 0;
+  var identTimer, heading = 0, START_SHARE = 5;
   var speed = 0;
   function otherAddress() {                                 // same channel, next known address
     if (!now || !now.live) return;
@@ -922,12 +987,63 @@
     if (list.length > 1) now.channel.url = list[(at + 1) % list.length];
     playLive(now.channel, now.rows, tried);
   }
+  /* ---------- Quick channel changes ----------
+     A channel's list of qualities hardly ever changes, so it is kept for ten minutes, and the next and previous
+     channels' lists are fetched while you watch. That also opens their connections early. Only those small lists
+     are fetched ahead: never video. */
+  var indexes = {}, indexCount = 0;
+  function keptIndex(url) { var m = indexes[url]; return m && m.text && Date.now() - m.at < 600000 ? m : null; }
+  function keepIndex(url, final, text) {
+    if (typeof text !== 'string' || !/#EXT-X-STREAM-INF/.test(text)) return;   // single live lists change every few seconds
+    if (!indexes[url] && ++indexCount > 40) { indexes = {}; indexCount = 1; }
+    indexes[url] = { text: text, url: final || url, at: Date.now() };
+    if (final && final !== url) indexes[final] = indexes[url];
+  }
+  function warm(c) {
+    if (!c || c.web || !c.url || !window.fetch || keptIndex(c.url) || (indexes[c.url] && indexes[c.url].busy)) return;
+    indexes[c.url] = { busy: true };
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(c.url, { credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.text().then(function (t) { keepIndex(c.url, r.url, t); }) : 0; })
+      .catch(function () {}).then(function () { clearTimeout(timer); if (indexes[c.url] && indexes[c.url].busy) delete indexes[c.url]; });
+  }
+  function warmNeighbours() {
+    if (!now || !now.live) return;
+    var r = now.rows, i = r.indexOf(now.channel), L = r.length;
+    [1, -1].forEach(function (d) {
+      for (var n = 1; n < L; n++) { var c = r[((i + d * n) % L + L) % L]; if (!c.web && stateOf(c) !== 'down') { warm(c); break; } }
+    });
+  }
+  var QuickLoader = null;
+  try {
+    QuickLoader = class extends Hls.DefaultConfig.loader {
+      load(context, config, callbacks) {
+        var m = context.type === 'manifest' && keptIndex(context.url);
+        if (!m) {
+          if (context.type === 'manifest') {
+            var ok = callbacks.onSuccess;
+            callbacks = Object.assign({}, callbacks, { onSuccess: function (res, stats, ctx, net) { keepIndex(ctx.url, res.url, res.data); ok(res, stats, ctx, net); } });
+          }
+          return super.load(context, config, callbacks);
+        }
+        var t = performance.now(), st = this.stats || (this.stats = {});
+        st.loading = { start: t, first: t, end: t }; st.parsing = st.parsing || { start: 0, end: 0 }; st.buffering = st.buffering || { start: 0, first: 0, end: 0 };
+        st.loaded = st.total = m.text.length; st.retry = 0; st.aborted = false; st.chunkCount = 0; st.bwEstimate = 0;
+        this.context = context; this.callbacks = callbacks;
+        var self = this;
+        setTimeout(function () { if (self.callbacks) callbacks.onSuccess({ url: m.url, data: m.text }, st, context, null); }, 0);
+      }
+      abort() { this.callbacks = null; if (super.abort) super.abort(); }
+      destroy() { this.callbacks = null; if (super.destroy) super.destroy(); }
+    };
+  } catch (e) { QuickLoader = null; }
+
   function playLive(channel, rows, tried) {
     channel = rows.filter(function (c) { return same(c, channel); })[0] || channel;      // saved copies stand for the channel in the list
     var was = now && now.live ? now.rows.indexOf(now.channel) : -1, to = rows.indexOf(channel);
-    if (was >= 0 && to >= 0 && to !== was) heading = (to < was && !(was === rows.length - 1 && to === 0)) || (was === 0 && to === rows.length - 1) ? -1 : 1;
+    if (!heading && was >= 0 && to >= 0 && to !== was) heading = (to < was && !(was === rows.length - 1 && to === 0)) || (was === 0 && to === rows.length - 1) ? -1 : 1;
     remember(); release();
-    now = { live: true, channel: channel, rows: rows, tried: tried || 0 };
+    now = { live: true, channel: channel, rows: rows, tried: tried || 0, asked: performance.now() };
     stuck = 0; newPicture();
     basic = compare = false; plainPicture(); video.removeAttribute('crossorigin');
     var mine = now, number = rows.indexOf(channel) + 1;
@@ -941,11 +1057,12 @@
       var rescued = 0;
       hls = new Hls({
         enableWorker: true, lowLatencyMode: false, startFragPrefetch: true, capLevelToPlayerSize: true,
-        liveSyncDurationCount: 4, liveMaxLatencyDurationCount: 12,        // sit a little behind live, with room to absorb hiccups
+        liveSyncDurationCount: 5, liveMaxLatencyDurationCount: 14,        // sit a little behind live: about 20 s in hand for drop-outs
         maxBufferLength: 45, maxMaxBufferLength: 90, maxBufferSize: 80000000, backBufferLength: 15, maxBufferHole: 0.8, nudgeMaxRetry: 8,
-        abrEwmaDefaultEstimate: load('speed', 1500000), abrBandWidthFactor: 0.8, abrBandWidthUpFactor: 0.6,
+        abrEwmaDefaultEstimate: Math.round(load('speed', 1500000) / START_SHARE), abrBandWidthFactor: 0.8, abrBandWidthUpFactor: 0.6,   // start low enough for a quick first picture, then climb
         manifestLoadingTimeOut: 12000, manifestLoadingMaxRetry: 2, levelLoadingTimeOut: 12000, levelLoadingMaxRetry: 4,
-        fragLoadingTimeOut: 20000, fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 500
+        fragLoadingTimeOut: 20000, fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 500,
+        pLoader: QuickLoader || undefined
       });
       hls.on(Hls.Events.FRAG_BUFFERED, function () { if (mine === now && hls && hls.bandwidthEstimate > 1e5) speed = Math.round(hls.bandwidthEstimate); });
       hls.on(Hls.Events.MANIFEST_PARSED, function () { video.play().catch(function () {}); });
@@ -970,6 +1087,7 @@
     acts.push(['Close', stop]);
     trouble(c.name + ' is not coming through. It may be off air or blocked in your country.', acts);
   }
+  var lastZap = 0, zapTimer = 0;
   function zap(step) {
     if (!now || !now.live) return;
     var r = now.rows, i = r.indexOf(now.channel);
@@ -977,7 +1095,14 @@
       i = (i + step + r.length) % r.length;
       if (!r[i].web && stateOf(r[i]) !== 'down') break;
     }
-    playLive(r[i], r);
+    /* Flicking through quickly: show the channel number at once, but only start loading when the presses stop,
+       so channels passed on the way cost no data. */
+    var t = Date.now(), quick = t - lastZap < 450; lastZap = t; clearTimeout(zapTimer);
+    if (!quick) return playLive(r[i], r);
+    heading = step > 0 ? 1 : -1;
+    release(); now.channel = r[i]; $('nowTitle').textContent = r[i].name; tuningIn(true);
+    $('ident').hidden = false; $('ident').textContent = (i + 1) + '  ' + r[i].name; clearTimeout(identTimer);
+    zapTimer = setTimeout(function () { if (now && now.channel === r[i]) playLive(r[i], r); }, 300);
   }
 
   $('tap').onclick = function () { quiet(!player.classList.contains('quiet')); };
@@ -1057,7 +1182,7 @@
     b.dataset.key = 'nav/' + b.dataset.go;
     b.onclick = function () { show(b.dataset.go, null, { root: true }); };
   });
-  player.classList.toggle('crt', load('crt', false));
   show('decades', null, { root: true });
+  appReady = performance.now();
   var on = main.querySelector('.dial .on'); if (on) on.focus({ preventScroll: true });
 })();

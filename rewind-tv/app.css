@@ -136,7 +136,8 @@ main::-webkit-scrollbar,nav::-webkit-scrollbar,.strip::-webkit-scrollbar,.groups
 #glow{position:absolute;left:-4%;top:-4%;width:108%;height:108%;opacity:.8}
 #tap,#lines{position:absolute;left:0;top:0;right:0;bottom:0}
 #lines{pointer-events:none;display:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.5) 100%)}
-#player.crt #lines{display:block}
+#player.crtLite #lines{display:block}
+.knob[data-steps="4"][data-level="1"] i{transform:rotate(-20deg)}.knob[data-steps="4"][data-level="2"] i{transform:rotate(20deg)}.knob[data-steps="4"][data-level="3"] i{transform:rotate(60deg)}
 #spinner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:400 26px Shrikhand,serif;color:var(--glass);text-shadow:0 2px 10px #000;pointer-events:none}
 #ident{position:absolute;right:var(--pad);top:26px;font:400 34px/1.1 Shrikhand,serif;color:var(--glass);text-align:right;text-shadow:0 2px 12px #000;pointer-events:none}
 #controls{position:absolute;left:0;right:0;bottom:0;padding:16px var(--pad) 8px;border-top:3px solid var(--chrome);
@@ -214,3 +215,4 @@ main::-webkit-scrollbar,nav::-webkit-scrollbar,.strip::-webkit-scrollbar,.groups
 }
 @media (prefers-reduced-motion:reduce){.vhs .rw b,.vhs #browse::before,#track,.rew{animation:none!important}.vhs #browse::before,#track{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#stats{position:absolute;left:14px;top:14px;margin:0;padding:10px 13px;border-radius:6px;background:rgba(0,0,0,.72);color:#e8e2d6;font:12.5px/1.45 ui-monospace,monospace;white-space:pre;pointer-events:none;z-index:3}

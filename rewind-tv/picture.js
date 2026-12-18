@@ -37,6 +37,41 @@
     'vec3 q=max(-x,y);float w=max(-.1875,min(max(q.r,max(q.g,q.b)),0.))*amount;' +
     'gl_FragColor=vec4(clamp((w*(b+d+f+h)+e)/(4.*w+1.),0.,1.),1.);}';
 
+  /* Old TV: one pass at screen size. Works in light (squared values) so beams, glow and the phosphor stripes add up the
+     way light does. A = scanlines, mask, glow, curve.  B = fringes, bleed, noise, flicker.  C = wobble, tracking, track
+     position, reflection. lines = how many lines the tube draws. */
+  var CRT = HEAD + 'uniform vec2 dest;uniform float lines,time;uniform vec4 A,B,C;' +
+    'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
+    'vec3 get(vec2 p){vec3 c=texture2D(img,p).rgb;return c*c;}' +
+    'float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}' +
+    'vec3 beam(vec3 c,float d){vec3 w=.2+.17*sqrt(c);vec3 x=d/w;return c*exp(-.5*x*x)/(w*2.5066);}' +
+    'void main(){vec2 cc=uv-.5;float r2=dot(cc,cc);' +
+    'vec2 p=.5+cc*(1.+A.w*r2)/(1.+A.w*.17);' +
+    'vec2 q=abs(p-.5)*2.;float cr=.04+A.w*.5;vec2 rr=max(q-(1.-cr),0.)*vec2(dest.x/dest.y,1.);float edge=1.-smoothstep(cr*.85,cr,length(rr));' +
+    'if(q.x>1.||q.y>1.){gl_FragColor=vec4(0.,0.,0.,1.);return;}' +
+    'float y=p.y*lines,row=floor(y);' +
+    'p.x+=C.x*((h(vec2(row,floor(time*25.)))-.5)*.0012+.0006*sin(row*.07+time*5.));' +
+    'float band=exp(-pow((p.y-C.z)*16.,2.));p.x+=C.y*band*(.012+.008*sin(row*.9+time*50.));' +
+    'float f=fract(y)-.5,nb=f<0.?-1.:1.;vec2 s1=vec2(p.x,(row+.5)/lines),s2=vec2(p.x,(row+.5+nb)/lines);' +
+    'float ca=B.x*(1.+3.*r2)/size.x;' +
+    'vec3 c=vec3(get(s1+vec2(ca,0.)).r,get(s1).g,get(s1-vec2(ca,0.)).b);' +
+    'vec2 bo=vec2(B.y/size.x,0.);vec3 l=get(s1-bo),rt=get(s1+bo);float Y=lum(c);' +
+    'c=Y*.7+(lum(l)+lum(rt))*.15+((c-Y)+(l-lum(l))+(rt-lum(rt)))/3.;' +
+    'vec3 n2=get(s2);' +
+    'vec3 lit=mix(c,beam(c,abs(f))+beam(n2,1.-abs(f)),A.x);' +
+    'float m=mod(floor(gl_FragCoord.x),3.);vec3 mk=m<1.?vec3(1.,.35,.35):m<2.?vec3(.35,1.,.35):vec3(.35,.35,1.);' +
+    'lit*=mix(vec3(1.),mk*1.38,A.y);' +
+    'vec2 go=vec2(5./size.x,4./size.y);vec3 g=(get(p+go)+get(p-go)+get(p+vec2(go.x,-go.y))+get(p-vec2(go.x,-go.y)))*.25;' +
+    'lit+=A.z*g*.3;' +
+    'float nz=(h(gl_FragCoord.xy+fract(time*7.3)*913.)-.5)*B.z*.09+(h(vec2(row,floor(time*25.)+3.))-.5)*B.z*.04;' +
+    'lit+=nz+band*C.y*.15*h(vec2(gl_FragCoord.x,time));' +
+    'lit*=1.-B.w*(.035*h(vec2(floor(time*60.),7.))+.05*(.5+.5*sin(p.y*6.283-time*1.1)));' +
+    'lit*=mix(1.,1.-.55*pow(r2*2.,1.6),.6+.4*A.w/.12);' +
+    'vec3 o=sqrt(max(lit,0.))*edge;' +
+    'vec2 gl=uv-vec2(.27,.78);o+=C.w*(.07*exp(-dot(gl*vec2(1.3,2.2),gl*vec2(1.3,2.2))*9.)+.025*smoothstep(.3,.0,abs(uv.x+uv.y-1.35)))*edge;' +
+    'gl_FragColor=vec4(o,1.);}';
+  var PERSIST = HEAD + 'uniform sampler2D prev;uniform float decay;void main(){vec3 c=texture2D(img,uv).rgb,o=texture2D(prev,uv).rgb*decay;gl_FragColor=vec4(max(c,o),1.);}';
+
   var RANGE = [0, 0.06, 0.13], AMOUNT = [0, 0.75, 1];
 
   function Picture(video, canvas) {
@@ -53,7 +88,7 @@
       gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
       var u = {};
-      ['img', 'size', 'dir', 'range', 'amount'].forEach(function (n) { u[n] = gl.getUniformLocation(p, n); });
+      ['img', 'size', 'dir', 'range', 'amount', 'dest', 'lines', 'time', 'A', 'B', 'C', 'prev', 'decay'].forEach(function (n) { u[n] = gl.getUniformLocation(p, n); });
       prog[name] = { p: p, u: u };
     }
     function texture() {
@@ -66,11 +101,11 @@
     function start() {
       gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('no webgl');
-      program('copy', COPY); program('smooth', SMOOTH); program('resize', RESIZE); program('sharpen', SHARPEN);
+      program('copy', COPY); program('smooth', SMOOTH); program('resize', RESIZE); program('sharpen', SHARPEN); program('crt', CRT); program('persist', PERSIST);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      tex = texture(); steps = [0, 1, 2].map(function () { return { t: texture(), f: gl.createFramebuffer(), w: 0, h: 0 }; });
+      tex = texture(); steps = [0, 1, 2, 3, 4, 5].map(function () { return { t: texture(), f: gl.createFramebuffer(), w: 0, h: 0 }; });
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     }
     canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; });
@@ -96,7 +131,9 @@
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     /* Returns 'ok', 'wait' (no frame yet), 'blocked' (the source forbids reading its picture) or 'unsupported'. */
-    this.draw = function (smooth, upscale, compare) {
+    var flip = 0;
+    /* tv: null, or { A, B, C: 4 numbers each, lines, decay, time } for the old-TV pass. */
+    this.draw = function (smooth, upscale, compare, tv) {
       if (dead) return 'unsupported';
       var w = video.videoWidth, h = video.videoHeight;
       if (!w || !h || video.readyState < 2) return 'wait';
@@ -104,25 +141,45 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { return 'blocked'; }
       var W = w, H = h;
-      if (upscale) {
+      if (upscale || tv) {
         var box = video.getBoundingClientRect(), dpr = root.devicePixelRatio || 1;
-        var fit = Math.max(box.width * dpr / w, box.height * dpr / h);
-        fit = Math.max(1, Math.min(fit, 4, Math.sqrt(pixels / (w * h))));
-        W = Math.round(w * fit); H = Math.round(h * fit);
+        if (tv) {                                         // the tube is drawn at screen size so its lines stay sharp
+          var k = Math.min(1, Math.sqrt(pixels / Math.max(1, box.width * dpr * box.height * dpr)));
+          W = Math.max(2, Math.round(box.width * dpr * k)); H = Math.max(2, Math.round(box.height * dpr * k));
+        } else {
+          var fit = Math.max(box.width * dpr / w, box.height * dpr / h);
+          fit = Math.max(1, Math.min(fit, 4, Math.sqrt(pixels / (w * h))));
+          W = Math.round(w * fit); H = Math.round(h * fit);
+        }
       }
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      var now = tex;
+      var now = tex, nw = w, nh = h;
       if (smooth) {
         var range = function (x, y) { return function (u) { gl.uniform2f(u.dir, x, y); gl.uniform1f(u.range, RANGE[smooth]); }; };
         var a = target(0, w, h), b = target(1, w, h);
         pass('smooth', now, w, h, a, range(1, 0));
-        pass('smooth', a.t, w, h, upscale ? b : null, range(0, 1));
+        pass('smooth', a.t, w, h, upscale || tv ? b : null, range(0, 1));
         now = b.t;
       }
       if (upscale) {
-        var big = target(2, W, H);
+        var bw = tv ? Math.round(w * Math.max(1, Math.min(4, W / w))) : W, bh = tv ? Math.round(h * Math.max(1, Math.min(4, H / h))) : H;
+        var big = target(2, bw, bh);
         pass('resize', now, w, h, big);
-        pass('sharpen', big.t, W, H, null, function (u) { gl.uniform1f(u.amount, AMOUNT[upscale]); });
+        var sharp = tv ? target(3, bw, bh) : null;
+        pass('sharpen', big.t, bw, bh, sharp, function (u) { gl.uniform1f(u.amount, AMOUNT[upscale]); });
+        if (tv) { now = sharp.t; nw = bw; nh = bh; }
+      }
+      if (tv) {
+        if (tv.decay > 0) {                               // phosphor afterglow: keep a fading copy of earlier frames
+          var cur = target(4 + flip, nw, nh), old = target(5 - flip, nw, nh); flip = 1 - flip;
+          gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, old.t); gl.activeTexture(gl.TEXTURE0);
+          pass('persist', now, nw, nh, cur, function (u) { gl.uniform1i(u.prev, 1); gl.uniform1f(u.decay, tv.decay); });
+          now = cur.t;
+        }
+        pass('crt', now, nw, nh, null, function (u) {
+          gl.uniform2f(u.dest, W, H); gl.uniform1f(u.lines, Math.max(120, Math.min(tv.lines, H / 3)));
+          gl.uniform1f(u.time, tv.time % 1000); gl.uniform4fv(u.A, tv.A); gl.uniform4fv(u.B, tv.B); gl.uniform4fv(u.C, tv.C);
+        });
       }
       if (compare) {                                    // left half: the untouched picture
         gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, Math.floor(W / 2) - 1, H);

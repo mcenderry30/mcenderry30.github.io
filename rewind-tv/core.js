@@ -134,8 +134,8 @@
   /* ---------- Live channels ---------- */
   var RESTREAMERS = /(^|\.)(mov3\.co|antik\.sk|televizor-24-tochka\.ru|interskytech\.com|skygo\.mn|premiumfree\.tv|armelin\.one|lsn\.lv|jmp2\.uk|mjh\.nz|antenna-tv\.com)$/i;
   function playableChannel(url) {
-    if (!/^https:\/\//i.test(url) || !/\.m3u8/i.test(url)) return false;
-    var host = url.replace(/^https:\/\//i, '').split(/[\/?#]/)[0].split('@').pop().replace(/:\d+$/, '');
+    if (!/^https?:\/\//i.test(url) || !/\.m3u8/i.test(url)) return false;
+    var host = url.replace(/^https?:\/\//i, '').split(/[\/?#]/)[0].split('@').pop().replace(/:\d+$/, '');
     // In this list, streams on a bare number address are usually unofficial copies.
     return !!host && !RESTREAMERS.test(host) && host[0] !== '[' && !/^\d{1,3}(\.\d{1,3}){3}$/.test(host);
   }
