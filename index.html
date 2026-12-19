@@ -185,6 +185,11 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:14px;text-align:center}
   .job{padding:6px 0;break-inside:avoid}
   .contact-box{padding:12px;background:#fff}
 }
+.hero .wrap{position:relative}
+.avatar{position:absolute;right:0;top:34px;width:230px;height:230px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--accent2),0 0 40px rgba(56,189,248,.35),0 20px 50px rgba(0,0,0,.5)}
+.hero .pitch,.hero .role{max-width:calc(100% - 270px)}
+@media (max-width:760px){.avatar{position:static;display:block;width:140px;height:140px;margin:0 0 18px}.hero .pitch,.hero .role{max-width:none}}
+@media print{.avatar{width:110px;height:110px;top:0;box-shadow:none}}
 </style>
 </head>
 <body>
@@ -206,6 +211,7 @@ footer{padding:30px 0 50px;color:var(--muted);font-size:14px;text-align:center}
 
 <header class="hero" id="top">
   <div class="wrap">
+    <img class="avatar" src="img/leigh.webp" width="800" height="800" alt="Leigh McEnderry">
     <div class="kicker mono"><span class="dot" aria-hidden="true"></span>Durban, South Africa · Open to work</div>
     <h1>Leigh McEnderry</h1>
     <div class="role"><b>AI-Assisted Developer</b>, working towards AI Solutions Architect</div>
