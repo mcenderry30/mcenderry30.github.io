@@ -6,5 +6,9 @@ My digital resume and portfolio, live at https://mcenderry30.github.io
 - `dialback/`: forwards the old Dialback link to `rewind-tv/`
 - `household-os/`: HouseholdOS demo with a made-up family (no real household data)
 - `japan-field-manual/`: free preview of Japan Field Manual (3 of 16 chapters)
+- `img/`: project screenshots and the link-preview image (`og-image.jpg`)
+- `404.html`, `robots.txt`, `sitemap.xml`: not-found page and search-engine files
+
+Tip: the "PDF CV" button on the page opens the print dialog; choose *Save as PDF* for a printable CV.
 
 Copyright Leigh McEnderry. All rights reserved.

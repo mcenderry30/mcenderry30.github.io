@@ -4,9 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leigh McEnderry, AI Developer</title>
-<meta name="claude:search" content="A one-page digital resume and portfolio for an AI-assisted developer. It shows a dark, technical layout with a profile summary, project cards for a 3D jet combat game, a world TV app, Android apps and a live map, plus skills, work history and certifications. Also called a CV or developer portfolio site.">
+<meta name="claude:search" content="A one-page digital resume and portfolio for an AI-assisted developer. It shows a dark, technical layout with a profile summary, project cards with screenshots for a 3D jet combat game, a world TV app, Android apps and a live map, plus skills, work history, certifications and a contact section. Also called a CV or developer portfolio site.">
 <meta name="description" content="Leigh McEnderry is an AI-assisted developer in Durban, South Africa. He builds Android apps, 3D web games and live-data tools, and holds the Google AI Professional Certificate, database administration training and 18 years of IT experience.">
+<link rel="canonical" href="https://mcenderry30.github.io/">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f14'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='28' fill='%234ade80'%3ELM%3C/text%3E%3C/svg%3E">
+
+<!-- Link previews (WhatsApp, LinkedIn, email) -->
+<meta property="og:type" content="profile">
+<meta property="og:title" content="Leigh McEnderry, AI-Assisted Developer">
+<meta property="og:description" content="Android apps, 3D web games and live-data tools, built with AI. Durban, South Africa. Open to work.">
+<meta property="og:url" content="https://mcenderry30.github.io/">
+<meta property="og:image" content="https://mcenderry30.github.io/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Leigh McEnderry, AI-Assisted Developer, with a screenshot of his Jet Duel game">
+<meta name="twitter:card" content="summary_large_image">
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Leigh McEnderry","jobTitle":"AI-Assisted Developer","url":"https://mcenderry30.github.io/","email":"mailto:mcenderry@gmail.com","address":{"@type":"PostalAddress","addressLocality":"Durban","addressCountry":"ZA"},"sameAs":["https://github.com/mcenderry30","https://revitabyte.co.za"],"knowsAbout":["AI-assisted software development","JavaScript","Three.js","Android apps","IT support","Networking","Oracle database administration"]}
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -14,37 +35,73 @@
   --accent:#4ade80; --accent2:#38bdf8; --warn:#fbbf24;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 a{color:var(--accent2);text-decoration:none}
 a:hover{text-decoration:underline}
-.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:2px solid var(--accent2);outline-offset:3px;border-radius:6px}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
 .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.skip{position:absolute;left:12px;top:-60px;z-index:20;background:var(--accent);color:#04140a;padding:8px 14px;border-radius:8px;font-weight:600}
+.skip:focus{top:12px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:10;background:rgba(11,15,20,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;gap:18px;height:56px}
+.brand{font:700 15px "Space Grotesk",sans-serif;color:var(--text);white-space:nowrap}
+.brand:hover{text-decoration:none}
+.brand i{font-style:normal;color:var(--accent)}
+.topbar nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.topbar nav::-webkit-scrollbar{display:none}
+.topbar nav a{color:var(--muted);font-size:14px;padding:6px 10px;border-radius:8px;white-space:nowrap}
+.topbar nav a:hover,.topbar nav a.on{color:var(--text);background:var(--panel);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 14px Inter,system-ui,sans-serif;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent2);text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#04140a}
+.btn.primary:hover{background:#6ee7a0;border-color:#6ee7a0}
+.topbar .btn{padding:6px 12px;font-size:13px}
 
 /* header */
-header{padding:56px 0 36px;border-bottom:1px solid var(--line);background:
+header.hero{padding:56px 0 40px;border-bottom:1px solid var(--line);background:
   radial-gradient(600px 240px at 85% 0%,rgba(56,189,248,.12),transparent 70%),
   radial-gradient(500px 220px at 0% 100%,rgba(74,222,128,.10),transparent 70%)}
-.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em}
-h1{font:700 clamp(36px,7vw,56px)/1.05 "Space Grotesk",sans-serif;margin:10px 0 8px;letter-spacing:-.02em}
+.kicker{color:var(--accent);font-size:13px;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.kicker .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+h1{font:700 clamp(36px,7vw,58px)/1.05 "Space Grotesk",sans-serif;margin:12px 0 10px;letter-spacing:-.02em}
 .role{font:500 clamp(18px,3.4vw,22px)/1.3 "Space Grotesk",sans-serif;color:var(--muted)}
 .role b{color:var(--text);font-weight:500}
-.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.links a,.links span{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--text);background:var(--panel)}
-.links a:hover{border-color:var(--accent2);text-decoration:none}
+.pitch{margin-top:16px;max-width:62ch;color:#c3ccd5;font-size:17px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:34px}
+.stat{border:1px solid var(--line);background:rgba(18,24,33,.7);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:700 26px/1.1 "Space Grotesk",sans-serif;color:var(--text)}
+.stat span{font-size:13px;color:var(--muted)}
 
-section{padding:40px 0;border-bottom:1px solid var(--line)}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
 h2{font:700 13px/1 "JetBrains Mono",monospace;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:22px}
 h2::before{content:"// ";color:var(--muted)}
 .summary p{font-size:18px;max-width:72ch}
 .summary p+p{margin-top:12px;color:var(--muted);font-size:16px}
 
+/* how I work */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px;counter-reset:s}
+.step{border-top:2px solid var(--line);padding-top:12px}
+.step b{font:600 15px "Space Grotesk",sans-serif;display:block}
+.step b::before{counter-increment:s;content:"0" counter(s) "  ";font:500 12px "JetBrains Mono",monospace;color:var(--accent)}
+.step span{font-size:14px;color:var(--muted)}
+
 /* projects */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,transform .2s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,transform .2s;overflow:hidden}
 .card:hover{border-color:#2d3d4f;transform:translateY(-2px)}
-.card.feature{grid-column:1/-1;background:linear-gradient(135deg,#121821 0%,#0f1d22 100%)}
+.card.feature{grid-column:1/-1;background:linear-gradient(135deg,#121821 0%,#0f1d22 100%);display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}
+.card.feature .body{display:flex;flex-direction:column;gap:10px;height:100%}
+.shot{display:block;margin:-20px -20px 4px;aspect-ratio:16/10;background:#0b1118;border-bottom:1px solid var(--line);overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;transition:transform .35s}
+a.shot:hover img{transform:scale(1.03)}
+.card.feature .shot{margin:0;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px}
 .card h3{font:700 20px/1.2 "Space Grotesk",sans-serif}
 .status{font-size:12px;font-family:"JetBrains Mono",monospace;color:var(--muted)}
 .status i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(--accent);vertical-align:1px}
@@ -73,64 +130,173 @@ h2::before{content:"// ";color:var(--muted)}
 .cert{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .cert b{display:block;font-family:"Space Grotesk",sans-serif}
 .cert span{color:var(--muted);font-size:14px}
+.cert.top{border-color:rgba(74,222,128,.45);background:linear-gradient(135deg,#121821,#0f1f18)}
 
-footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
+/* contact */
+.contact{border-bottom:0}
+.contact-box{border:1px solid var(--line);border-radius:16px;padding:28px;background:
+  radial-gradient(500px 200px at 100% 0%,rgba(74,222,128,.10),transparent 70%),var(--panel)}
+.contact-box h3{font:700 clamp(24px,4vw,32px)/1.15 "Space Grotesk",sans-serif;margin-bottom:10px}
+.contact-box p{color:#c3ccd5;max-width:64ch}
+.contact-box .chips{margin-top:16px}
+.contact-box .actions{margin-top:22px}
+.print-only{display:none}
 
+footer{padding:30px 0 50px;color:var(--muted);font-size:14px;text-align:center}
+
+@media (max-width:760px){
+  .card.feature{grid-template-columns:1fr}
+  .stats,.steps{grid-template-columns:repeat(2,1fr)}
+  .topbar nav a.hide-sm{display:none}
+}
 @media (max-width:600px){
   .job{grid-template-columns:1fr}
-  header{padding-top:40px}
+  header.hero{padding-top:36px}
+  .brand{display:none}
+  .topbar nav{margin-left:0}
+  .contact-box{padding:22px}
 }
 @media print{
   :root{--bg:#fff;--panel:#fff;--line:#ddd;--text:#111;--muted:#555;--accent:#0a7a3e;--accent2:#0b5fa5}
+  @page{margin:12mm}
+  :root{color-scheme:light}
+  html,body{background:#fff}
   body{font-size:12px}
-  header{background:none;padding:10px 0 14px}
-  section{padding:14px 0;break-inside:avoid}
-  .card{break-inside:avoid;transform:none!important}
-  .card p,.card ul,.job ul{color:#222}
-  footer{display:none}
+  .stat,.cert,.cert.top,.tags span,.chips span{background:#fff!important}
+  .pitch,.summary p+p{color:#333}
+  .tags{display:none}
+  .topbar,.skip,.shot,.actions,.steps,.no-print,footer{display:none!important}
+  .print-only{display:block}
+  header.hero{background:none;padding:0 0 12px}
+  .kicker .dot{display:none}
+  h1{font-size:30px;margin:4px 0}
+  .pitch{font-size:13px;margin-top:6px}
+  .stats{margin-top:12px;gap:6px}
+  .stat{padding:6px 10px}.stat b{font-size:16px}
+  section{padding:12px 0}
+  h2{margin-bottom:10px}
+  .summary p,.summary p+p{font-size:13px}
+  .grid{grid-template-columns:1fr 1fr;gap:8px}
+  .card,.card.feature{display:flex;padding:10px 12px;break-inside:avoid;transform:none!important;background:#fff}
+  .card p,.card ul,.job ul,.contact-box p{color:#222;font-size:12px}
+  .card h3{font-size:15px}
+  .cta a[href]::after{content:" (" attr(data-print) ")";font-weight:400;color:#555}
+  .cta a:not([data-print]){display:none}
+  .job{padding:6px 0;break-inside:avoid}
+  .contact-box{padding:12px;background:#fff}
 }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<header>
+<div class="topbar">
   <div class="wrap">
-    <div class="kicker mono">Durban, South Africa · Open to work</div>
+    <a class="brand" href="#top">Leigh McEnderry<i>.</i></a>
+    <nav aria-label="Sections">
+      <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#experience">Experience</a>
+      <a href="#certs" class="hide-sm">Certifications</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="btn" type="button" onclick="window.print()" title="Opens your print dialog. Choose Save as PDF.">⤓ PDF CV</button>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="kicker mono"><span class="dot" aria-hidden="true"></span>Durban, South Africa · Open to work</div>
     <h1>Leigh McEnderry</h1>
     <div class="role"><b>AI-Assisted Developer</b>, working towards AI Solutions Architect</div>
-    <div class="links">
-      <a href="https://github.com/mcenderry30">GitHub · mcenderry30</a>
-      <a href="mailto:mcenderry@gmail.com">mcenderry@gmail.com</a>
-      <a href="https://revitabyte.co.za">revitabyte.co.za</a>
-      <a href="https://mcenderry30.github.io/JetDuel/">▶ Play Jet Duel</a>
+    <p class="pitch">I use AI to design, build and ship real apps, from a 3D jet combat game to a world TV app, backed by 18 years of hands-on IT support and repair.</p>
+    <div class="actions">
+      <a class="btn primary" href="#projects">See my projects</a>
+      <a class="btn" href="mailto:mcenderry@gmail.com?subject=Opportunity%20for%20Leigh%20McEnderry">Email me</a>
+      <a class="btn" href="https://github.com/mcenderry30">GitHub</a>
+    </div>
+    <p class="print-only" style="margin-top:6px">mcenderry@gmail.com · mcenderry30.github.io · github.com/mcenderry30 · revitabyte.co.za</p>
+    <div class="stats">
+      <div class="stat"><b>18 yrs</b><span>in IT, since 2008</span></div>
+      <div class="stat"><b>4</b><span>live demos you can try</span></div>
+      <div class="stat"><b>30</b><span>3D aircraft in Jet Duel</span></div>
+      <div class="stat"><b>194</b><span>countries in Rewind TV</span></div>
     </div>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 
-<section class="summary">
-  <h2>Profile</h2>
+<section class="summary" aria-labelledby="h-profile">
+  <h2 id="h-profile">Profile</h2>
   <p>I build working software with AI. I direct tools like Claude and Gemini to design, code, debug and ship Android apps, 3D games and live-data web tools, then test and refine them until they hold up in real use.</p>
   <p>I have 18 years of hands-on IT work behind me: hardware repair, networking, end-user support, formal training in IT system support and database administration, and running my own tech-restoration business. That gives me the troubleshooting habits and user focus that AI-built software needs. I recently completed the Google AI Professional Certificate and am looking for a role building AI-powered products and solutions.</p>
+  <div class="steps" aria-label="How I work">
+    <div class="step"><b>Define</b><span>Pin down the real problem and who it's for.</span></div>
+    <div class="step"><b>Build with AI</b><span>Direct AI tools to write, explain and refactor the code.</span></div>
+    <div class="step"><b>Test on devices</b><span>Run it on real phones, tablets and PCs, and fix what breaks.</span></div>
+    <div class="step"><b>Ship &amp; refine</b><span>Release, take feedback and keep improving.</span></div>
+  </div>
 </section>
 
-<section>
-  <h2>Projects</h2>
+<section id="projects" aria-labelledby="h-projects">
+  <h2 id="h-projects">Projects</h2>
   <div class="grid">
 
     <article class="card feature">
-      <div class="status"><i></i>Live · Playable in the browser</div>
-      <h3>Jet Duel: 3D jet combat game</h3>
-      <p>I built this as an offline replacement for a mobile dogfighting game whose servers shut down. It plays on phones, tablets and PCs with no install.</p>
+      <a class="shot" href="https://mcenderry30.github.io/JetDuel/" aria-label="Play Jet Duel">
+        <img src="img/jetduel-wide.webp" width="1280" height="720" alt="Jet Duel's hangar screen: a fighter jet on the runway with pilot level, daily tasks and Battle, Split 2P and LAN buttons" fetchpriority="high">
+      </a>
+      <div class="body">
+        <div class="status"><i></i>Live · Playable in the browser</div>
+        <h3>Jet Duel: 3D jet combat game</h3>
+        <p>I built this as an offline replacement for a mobile dogfighting game whose servers shut down. It plays on phones, tablets and PCs with no install.</p>
+        <ul>
+          <li>30 detailed 3D aircraft (F-22, F-35, Su-57, Rafale, Gripen and more), loaded from a data-driven manifest</li>
+          <li>AI bot pilots, five game modes, two-player split-screen and LAN play in the Android build</li>
+          <li>Carrier launches, sinkable warships, missiles, flares and animated control surfaces</li>
+          <li>Open-licence 3D assets tracked with full attribution</li>
+        </ul>
+        <div class="cta"><a href="https://mcenderry30.github.io/JetDuel/" data-print="mcenderry30.github.io/JetDuel">▶ Play now</a></div>
+        <div class="tags"><span>Three.js</span><span>WebGL</span><span>JavaScript</span><span>glTF</span><span>Game AI</span><span>Android</span></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="rewind-tv/" aria-label="Open the Rewind TV web preview">
+        <img src="img/rewind.webp" width="960" height="600" loading="lazy" alt="Rewind TV's 1950s page with a featured episode and a row of classic TV shows">
+      </a>
+      <div class="status"><i></i>Live preview · Android app</div>
+      <h3>Rewind &lt;&lt; TV</h3>
+      <p>Free live TV from 194 countries and classic films and shows from the Internet Archive, with an animated VHS-tape look. It translates foreign live TV into English subtitles on the phone itself, and it's tuned for the Galaxy Z Fold's screens.</p>
       <ul>
-        <li>30 detailed 3D aircraft models (F-22, F-35, Su-57, Rafale, Gripen and more), loaded from a data-driven manifest</li>
-        <li>AI bot pilots, five game modes, two-player split-screen and LAN play in the Android build</li>
-        <li>Carrier catapult launches, sinkable warships, missiles, flares and animated control surfaces</li>
-        <li>Open-licence 3D assets tracked with full attribution and licence terms</li>
+        <li>Buffers less on weak connections and switches to backup streams</li>
+        <li>Smoothing and upscaling filters built on WebGL</li>
       </ul>
-      <div class="cta"><a href="https://mcenderry30.github.io/JetDuel/">▶ Play now</a><a href="https://github.com/mcenderry30/JetDuel">Source on GitHub →</a></div>
-      <div class="tags"><span>Three.js</span><span>WebGL</span><span>JavaScript</span><span>glTF</span><span>Game AI</span><span>Android</span></div>
+      <div class="cta"><a href="rewind-tv/" data-print="mcenderry30.github.io/rewind-tv">Try the web preview →</a><a href="rewind-tv/Rewind-TV-2.0.apk" download>Android app (11 MB)</a></div>
+      <div class="tags"><span>Android</span><span>JavaScript</span><span>HLS</span><span>On-device AI</span></div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="household-os/" aria-label="Open the HouseholdOS demo">
+        <img src="img/household.webp" width="960" height="600" loading="lazy" alt="HouseholdOS home screen with house values and a child's task list for the day">
+      </a>
+      <div class="status"><i></i>Live demo</div>
+      <h3>HouseholdOS</h3>
+      <p>A family planner for chores, rewards, screen time and shared calendars. The household version syncs phones and a tablet through a small PHP backend; this demo uses a made-up family and stays in your browser.</p>
+      <div class="cta"><a href="household-os/" data-print="mcenderry30.github.io/household-os">Try the demo →</a></div>
+      <div class="tags"><span>React</span><span>PHP</span><span>Web app</span></div>
+    </article>
+
+    <article class="card">
+      <a class="shot" href="japan-field-manual/" aria-label="Read the Japan Field Manual preview">
+        <img src="img/japan.webp" width="960" height="600" loading="lazy" alt="Japan Field Manual cover styled as a classified dossier titled Operation: Nihon">
+      </a>
+      <div class="status wip"><i></i>Preparing for Google Play</div>
+      <h3>Japan Field Manual</h3>
+      <p>A travel companion for Japan with spoken phrases, rail guides and live transport clocks across 16 chapters. Three chapters from an early web version are free to read here.</p>
+      <div class="cta"><a href="japan-field-manual/" data-print="mcenderry30.github.io/japan-field-manual">Read the free preview →</a></div>
+      <div class="tags"><span>Android</span><span>JavaScript</span><span>Text-to-speech</span></div>
     </article>
 
     <article class="card">
@@ -145,34 +311,6 @@ footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
     </article>
 
     <article class="card">
-      <div class="status"><i></i>Live demo</div>
-      <h3>HouseholdOS</h3>
-      <p>A family planner for chores, rewards, screen time and shared calendars. The household version syncs phones and a tablet through a small PHP backend; this demo uses a made-up family and stays in your browser.</p>
-      <div class="cta"><a href="household-os/">Try the demo →</a></div>
-      <div class="tags"><span>React</span><span>PHP</span><span>Web app</span></div>
-    </article>
-
-    <article class="card">
-      <div class="status"><i></i>Live preview</div>
-      <h3>Rewind &lt;&lt; TV</h3>
-      <p>An Android app for free live TV from 194 countries and classic films and shows from the Internet Archive, with an animated VHS-tape look. It translates foreign live TV into English subtitles on the phone itself, and it's tuned for the Galaxy Z Fold's screens.</p>
-      <ul>
-        <li>Buffers less on weak connections and switches to backup streams</li>
-        <li>Smoothing and upscaling filters built on WebGL</li>
-      </ul>
-      <div class="cta"><a href="rewind-tv/">Try the web preview →</a><a href="rewind-tv/Rewind-TV-2.0.apk" download>Android app</a></div>
-      <div class="tags"><span>Android</span><span>JavaScript</span><span>HLS</span><span>On-device AI</span></div>
-    </article>
-
-    <article class="card">
-      <div class="status wip"><i></i>Preparing for Google Play</div>
-      <h3>Japan Field Manual</h3>
-      <p>A travel companion for Japan with spoken phrases, rail guides and live transport clocks across 16 chapters. It's being readied for Google Play; three chapters from an early web version are free to read here.</p>
-      <div class="cta"><a href="japan-field-manual/">Read the free preview →</a></div>
-      <div class="tags"><span>Android</span><span>JavaScript</span><span>Text-to-speech</span></div>
-    </article>
-
-    <article class="card">
       <div class="status wip"><i></i>In development</div>
       <h3>Lookout: live world map</h3>
       <p>A phone-friendly live map that layers real-time ship, flight and satellite positions and public cameras onto one globe.</p>
@@ -183,15 +321,15 @@ footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
       <div class="status"><i></i>Live</div>
       <h3>RevitaByte website</h3>
       <p>The site for my retro gaming and tech restoration business: refurbished consoles and laptops, repairs and nationwide delivery.</p>
-      <div class="cta"><a href="https://revitabyte.co.za">Visit site</a><a href="https://github.com/mcenderry30/RevitaByte">Source →</a></div>
+      <div class="cta"><a href="https://revitabyte.co.za" data-print="revitabyte.co.za">Visit site →</a></div>
       <div class="tags"><span>HTML</span><span>CSS</span><span>Branding</span></div>
     </article>
 
   </div>
 </section>
 
-<section>
-  <h2>Skills</h2>
+<section id="skills" aria-labelledby="h-skills">
+  <h2 id="h-skills">Skills</h2>
   <div class="skills">
     <div><h4>AI &amp; development</h4><div class="chips"><span>AI-assisted coding</span><span>Prompt engineering</span><span>Claude</span><span>Gemini</span><span>JavaScript</span><span>HTML / CSS</span><span>Three.js / WebGL</span><span>Android apps</span><span>Git &amp; GitHub</span><span>REST APIs</span></div></div>
     <div><h4>IT &amp; infrastructure</h4><div class="chips"><span>Hardware repair &amp; upgrades</span><span>Networking</span><span>Windows &amp; macOS</span><span>End-user support</span><span>Troubleshooting</span><span>Console modding</span></div></div>
@@ -200,8 +338,8 @@ footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
   </div>
 </section>
 
-<section>
-  <h2>Experience</h2>
+<section id="experience" aria-labelledby="h-exp">
+  <h2 id="h-exp">Experience</h2>
   <div class="job">
     <div class="when">Present</div>
     <div><h3>Founder · <span class="org">RevitaByte</span></h3>
@@ -231,10 +369,10 @@ footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
   </div>
 </section>
 
-<section>
-  <h2>Education &amp; certifications</h2>
+<section id="certs" aria-labelledby="h-certs">
+  <h2 id="h-certs">Education &amp; certifications</h2>
   <div class="certs">
-    <div class="cert"><b>Google AI Professional Certificate</b><span>Google · Coursera · 2026</span></div>
+    <div class="cert top"><b>Google AI Professional Certificate</b><span>Google · Coursera · 2026</span></div>
     <div class="cert"><b>IT System Support / Database Administrator</b><span>Moses Kotane Institute (MKI) · NIIT · NQF Level 5 · 1 year</span></div>
     <div class="cert"><b>CompTIA A+</b><span>Hardware &amp; operating systems · IT Intellect</span></div>
     <div class="cert"><b>CompTIA Network+</b><span>Networking · IT Intellect</span></div>
@@ -243,8 +381,43 @@ footer{padding:34px 0 50px;color:var(--muted);font-size:14px;text-align:center}
   </div>
 </section>
 
+<section id="contact" class="contact" aria-labelledby="h-contact">
+  <h2 id="h-contact">Contact</h2>
+  <div class="contact-box">
+    <h3>Let's build something useful.</h3>
+    <p>I'm based in Durban and available now. I have a driver's licence and my own car, so on-site and field work is no problem.</p>
+    <div class="chips" aria-label="Roles I'm looking for"><span>AI / automation developer</span><span>Junior web or Android developer</span><span>Desktop support / EUC</span><span>IT technician</span></div>
+    <div class="actions">
+      <a class="btn primary" href="mailto:mcenderry@gmail.com?subject=Opportunity%20for%20Leigh%20McEnderry">mcenderry@gmail.com</a>
+      <button class="btn no-print" type="button" id="copy">Copy email</button>
+      <button class="btn no-print" type="button" onclick="window.print()">⤓ Save CV as PDF</button>
+    </div>
+  </div>
+</section>
+
 </main>
 
-<footer>© 2026 Leigh McEnderry · <a href="https://github.com/mcenderry30">github.com/mcenderry30</a></footer>
+<footer>© 2026 Leigh McEnderry · <a href="https://github.com/mcenderry30">github.com/mcenderry30</a> · Updated December 2026</footer>
+
+<script>
+// Copy email
+document.getElementById('copy').addEventListener('click',function(e){
+  var b=e.currentTarget,t=b.textContent;
+  (navigator.clipboard?navigator.clipboard.writeText('mcenderry@gmail.com'):Promise.reject())
+    .then(function(){b.textContent='Copied ✓'},function(){b.textContent='mcenderry@gmail.com'})
+    .finally(function(){setTimeout(function(){b.textContent=t},2000)});
+});
+// Highlight the section in view
+if('IntersectionObserver' in window){
+  var links={};document.querySelectorAll('.topbar nav a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      var a=links[en.target.id];
+      if(a&&en.isIntersecting){Object.keys(links).forEach(function(k){links[k].classList.remove('on')});a.classList.add('on')}
+    });
+  },{rootMargin:'-45% 0px -50% 0px'});
+  document.querySelectorAll('main section[id]').forEach(function(s){io.observe(s)});
+}
+</script>
 </body>
 </html>
