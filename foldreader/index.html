@@ -1,0 +1,651 @@
+<!doctype html>
+<!--
+  Fold Reader 2.0
+  Copyright (c) 2026 Leigh McEnderry. All rights reserved.
+-->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="Leigh McEnderry"><meta name="copyright" content="© 2026 Leigh McEnderry. All rights reserved.">
+<title>Fold Reader</title>
+<style>
+@font-face{font-family:"Literata";font-weight:400;font-style:normal;src:url(fonts/literata-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Literata";font-weight:600 700;font-style:normal;src:url(fonts/literata-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Literata";font-weight:400;font-style:italic;src:url(fonts/literata-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-weight:400;src:url(fonts/merriweather-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-weight:400;font-style:italic;src:url(fonts/merriweather-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Merriweather";font-weight:700;src:url(fonts/merriweather-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-weight:400;src:url(fonts/eb-garamond-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-weight:400;font-style:italic;src:url(fonts/eb-garamond-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-weight:700;src:url(fonts/eb-garamond-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:400;src:url(fonts/lexend-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Lexend";font-weight:700;src:url(fonts/lexend-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:400;src:url(fonts/opendyslexic-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:400;font-style:italic;src:url(fonts/opendyslexic-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"OpenDyslexic";font-weight:700;src:url(fonts/opendyslexic-latin-700-normal.woff2) format("woff2")}
+</style>
+<style>
+/* Layout: folded = one pane at a time with bottom tabs; unfolded = library, voice and insights on the left leaf, the book on the right.
+   Look: e-ink. Flat ink lines, no shadows. Page themes recolour the whole app. */
+:root{
+  --bg:#DAD9D2; --surface:#E9E8E1; --raised:#F1F0EA; --ink:#1B1B1A; --muted:#55554F; --line:#8A8982;
+  --accent:#1B1B1A; --on-accent:#F1F0EA; --mark:#C2C1B9; --mark-ink:#1B1B1A;
+  --paper:#E6E5DE; --press:#1C1C1A;
+  --serif:"Literata",Georgia,"Times New Roman",serif;
+  --ui:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --read:var(--serif); --read-size:19px; --read-lh:1.65; --read-w:34em; --para:.6em; --indent:0em; --ls:0em; --rweight:400;
+  --mx:24px; --my:22px;
+  --hy:rgba(240,200,0,.42); --hg:rgba(80,190,90,.36); --hb:rgba(70,150,240,.34); --hp:rgba(240,90,150,.32);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0F0F0E; --surface:#181817; --raised:#212120; --ink:#DCDBD4; --muted:#9B9A93; --line:#5C5B56;
+  --accent:#DCDBD4; --on-accent:#181817; --mark:#4A4944; --mark-ink:#F1F0EA; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#0F0F0E; --surface:#181817; --raised:#212120; --ink:#DCDBD4; --muted:#9B9A93; --line:#5C5B56; --accent:#DCDBD4; --on-accent:#181817; --mark:#4A4944; --mark-ink:#F1F0EA; color-scheme:dark }
+:root[data-page="paper"]{ --bg:#DAD9D2; --surface:#E9E8E1; --raised:#F1F0EA; --ink:#1B1B1A; --muted:#55554F; --line:#8A8982; --accent:#1B1B1A; --on-accent:#F1F0EA; --mark:#C2C1B9; --mark-ink:#1B1B1A; color-scheme:light }
+:root[data-page="white"]{ --bg:#E7E7E5; --surface:#FFFFFF; --raised:#F6F6F4; --ink:#141414; --muted:#5A5A58; --line:#9A9A96; --accent:#141414; --on-accent:#FFFFFF; --mark:#DCDCD8; --mark-ink:#141414; color-scheme:light }
+:root[data-page="sepia"]{ --bg:#E4D8BC; --surface:#F4ECD8; --raised:#F9F3E5; --ink:#3B2F20; --muted:#6E5F49; --line:#A89878; --accent:#3B2F20; --on-accent:#F9F3E5; --mark:#E3D2A8; --mark-ink:#2A2015; color-scheme:light }
+:root[data-page="sage"]{ --bg:#D3DDCB; --surface:#E4EBDD; --raised:#EEF3E9; --ink:#1F2A1C; --muted:#4F5C4A; --line:#87957F; --accent:#1F2A1C; --on-accent:#EEF3E9; --mark:#C8D6BC; --mark-ink:#1F2A1C; color-scheme:light }
+:root[data-page="slate"]{ --bg:#232528; --surface:#2D3034; --raised:#363A3F; --ink:#D9DCE0; --muted:#A1A6AD; --line:#646A72; --accent:#D9DCE0; --on-accent:#2D3034; --mark:#4D535B; --mark-ink:#FFFFFF; color-scheme:dark }
+:root[data-page="night"]{ --bg:#0F0F0E; --surface:#181817; --raised:#212120; --ink:#DCDBD4; --muted:#9B9A93; --line:#5C5B56; --accent:#DCDBD4; --on-accent:#181817; --mark:#4A4944; --mark-ink:#F1F0EA; color-scheme:dark }
+:root[data-page="black"]{ --bg:#000; --surface:#000; --raised:#0E0E0E; --ink:#BDBDB8; --muted:#86867F; --line:#3E3E3A; --accent:#BDBDB8; --on-accent:#000; --mark:#2E2E2B; --mark-ink:#FFFFFF; color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:15px;line-height:1.45;display:flex;flex-direction:column;overflow:hidden}
+img{max-width:100%}
+[hidden]{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3{margin:0;text-wrap:balance}
+
+.app{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.side,.reader{min-height:0;min-width:0}
+.side{overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding:18px 16px 28px}
+.reader{display:flex;flex-direction:column;background:var(--surface);position:relative;overflow:hidden}
+
+/* page turn: a copy of the page swings, slides or fades away */
+.leaf{position:absolute;overflow:hidden;background:var(--surface);z-index:6;pointer-events:none;transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden;will-change:transform}
+.flipbox{position:absolute;overflow:hidden;z-index:6;pointer-events:none;perspective:3800px}
+.flipbox .leaf{left:0;top:0;width:100%;height:100%}
+.leaf.under{z-index:5;transform:none}
+.leaf>.page{height:100%;overflow:hidden}
+.leaf .shade,.leaf .gloss{position:absolute;inset:0;pointer-events:none;opacity:0}
+.leaf .shade{background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 45%,rgba(0,0,0,0) 70%,rgba(0,0,0,.2))}
+.leaf .gloss{background:linear-gradient(90deg,rgba(255,255,255,0) 60%,rgba(255,255,255,.35) 92%,rgba(0,0,0,.18))}
+.dropshade{position:absolute;z-index:5;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.32),rgba(0,0,0,0) 40%);opacity:0}
+
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.brand h1{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:13px}
+.sidetabs{display:none;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.sidetabs button{min-height:40px;border:0;background:var(--raised);font-weight:700;color:var(--muted)}
+.sidetabs button+button{border-left:1.5px solid var(--ink)}
+.sidetabs button.on{background:var(--accent);color:var(--on-accent)}
+
+.label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.group{display:flex;flex-direction:column;gap:14px}
+.grouphead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grouphead .acts{display:flex;gap:8px}
+
+.btn{min-height:44px;padding:0 16px;border-radius:4px;border:1.5px solid var(--ink);background:var(--raised);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.small{min-height:36px;padding:0 12px;font-size:13px}
+.btn.wide{width:100%}
+.btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.btn.danger{border-style:dashed}
+
+.access{background:var(--raised);border:1.5px solid var(--ink);border-radius:4px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.access h2{font-family:var(--serif);font-weight:600;font-size:19px}
+.access p{margin:0;color:var(--muted)}
+.access .btn{align-self:flex-start}
+
+.cover{aspect-ratio:2/3;width:100%;max-width:100%;border:1.5px solid var(--ink);border-radius:2px;background:var(--paper);color:var(--press);overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:10px 8px;position:relative}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+:root[data-gray="1"] .cover img{filter:grayscale(1) contrast(1.15)}
+.cover b{font-family:var(--serif);font-weight:600;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cover i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.1em;border-top:1.5px solid var(--press);padding-top:5px}
+.cover .done{position:absolute;right:4px;top:4px;z-index:2;background:var(--press);color:var(--paper);font-size:9px;font-weight:700;letter-spacing:.08em;padding:2px 5px;border-radius:2px}
+
+.cont{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;border:1.5px solid var(--ink);border-radius:4px;background:var(--raised);padding:12px}
+.conttxt{display:flex;flex-direction:column;gap:6px;min-width:0;align-items:flex-start}
+.conttxt b{font-family:var(--serif);font-weight:600;font-size:18px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.conttxt small{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.conttxt .acts{display:flex;gap:8px;flex-wrap:wrap}
+.bar{height:6px;width:100%;border:1px solid var(--ink);background:var(--surface)}
+.bar i{display:block;height:100%;background:var(--ink);width:0}
+
+.today{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;border:1.5px solid var(--ink);border-radius:4px;padding:10px 12px;background:var(--raised)}
+.ring{width:54px;height:54px}
+.ring circle{fill:none;stroke-width:6}
+.ring .tr{stroke:var(--mark)} .ring .fg{stroke:var(--ink);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.today b{display:block;font-size:15px}
+.today small{color:var(--muted);font-size:13px}
+
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+input[type=search],input[type=text],input[type=number],select{min-height:44px;border-radius:4px;border:1.5px solid var(--ink);background:var(--raised);padding:0 10px;width:100%;min-width:0}
+.iconbtn{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:4px;background:var(--raised);display:grid;place-items:center;flex:none}
+.iconbtn svg,.tool svg,.mi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{min-height:38px;padding:0 13px;border-radius:4px;border:1.5px solid var(--ink);background:var(--raised);font-weight:700;font-size:14px;white-space:nowrap;flex:none}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.chip small{font-weight:400;opacity:.8;margin-left:4px}
+
+.books{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:18px 14px}
+.books.list{grid-template-columns:minmax(0,1fr);gap:0}
+.tile{display:flex;flex-direction:column;gap:6px;min-width:0;position:relative}
+.tile .open{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0;-webkit-touch-callout:none;user-select:none}
+.tile .open:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tile.on .cover{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.tile .t{font-weight:700;font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tile .a{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.books.list .tile{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}
+.books.list .open{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;row-gap:2px;align-items:center}
+.books.list .cover{grid-row:1/4;padding:4px}
+.books.list .cover b,.books.list .cover i{display:none}
+.books .ghead{grid-column:1/-1;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:10px 0 4px}
+.dots{width:44px;height:44px;border:0;background:none;font-size:20px;font-weight:700}
+
+.row{display:flex;flex-direction:column;gap:6px}
+.row .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.row label,.row .lab{font-weight:700}
+.row output{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.hint{color:var(--muted);font-size:13px;margin:0}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px;margin:0}
+input[type=color]{width:52px;height:40px;border:1.5px solid var(--ink);border-radius:4px;background:var(--raised);padding:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.three{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:700}
+.check input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.notice{border:1.5px solid var(--ink);border-left-width:6px;background:var(--raised);padding:12px 14px;border-radius:2px;margin:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.envnote{margin:12px 16px 0}
+.card{border:1.5px solid var(--ink);border-radius:4px;background:var(--raised);padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-family:var(--serif);font-weight:600;font-size:18px}
+
+/* reader head */
+.rhead{padding:8px 6px 8px 16px;border-bottom:2px solid var(--ink);display:flex;align-items:center;gap:2px;background:var(--surface)}
+.rhead .ttl{min-width:0;flex:1;margin-right:4px}
+.rhead h2{font-family:var(--serif);font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rhead p{margin:0;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool{width:40px;height:42px;flex:none;border:0;background:none;border-radius:4px;display:grid;place-items:center;font-family:var(--serif);font-weight:600;font-size:18px}
+.tool[aria-pressed="true"] svg{fill:currentColor}
+
+/* the page */
+.page{flex:1;min-height:0;overflow-y:auto;padding:var(--my) var(--mx) 40px;position:relative;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.page .text{max-width:var(--read-w);margin:0 auto;font-family:var(--read);font-size:var(--read-size);line-height:var(--read-lh);letter-spacing:var(--ls);font-weight:var(--rweight);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-wrap:break-word}
+.page.just .text{text-align:justify}
+.page.hyph .text{hyphens:auto;-webkit-hyphens:auto}
+.page p{margin:0 0 var(--para);text-indent:var(--indent);orphans:2;widows:2}
+.page .hd{font-size:1.25em;font-weight:700;line-height:1.3;text-align:center;margin:.8em 0 .9em;text-indent:0;break-after:avoid}
+.page .hd:first-child{margin-top:.2em}
+.fig{margin:.6em 0 1em;text-align:center;break-inside:avoid}
+.fig img{max-width:100%;max-height:70vh;display:inline-block}
+.page.paged .fig img{max-height:var(--colh,70vh);object-fit:contain}
+.fig.comic{margin:0}
+.fig.comic img{max-height:var(--fullh,80vh);max-width:100%}
+.fig.zoom img{max-height:none;max-width:none}
+:root[data-dark="1"] .fig img{filter:brightness(.85)}
+.s{cursor:pointer;padding:.08em 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:2px}
+body.tts .s.now{background:var(--mark);color:var(--mark-ink);box-shadow:0 2px 0 var(--ink)}
+.s.hl-yellow{background:var(--hy)} .s.hl-green{background:var(--hg)} .s.hl-blue{background:var(--hb)} .s.hl-pink{background:var(--hp)}
+.s.hl-under{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+body.tts .s.now[class*="hl-"]{background:var(--mark)}
+.s.noted::after{content:"\270E";font-family:var(--ui);font-size:.62em;vertical-align:super;margin-left:.15em;font-weight:700}
+.s mark.found,.s.found{background:var(--ink);color:var(--surface);border-radius:2px}
+.empty{color:var(--muted);font-family:var(--ui);font-size:15px}
+.secnav{display:flex;justify-content:center;padding:18px 0 10px}
+.page.paged{overflow:hidden;touch-action:none;padding:var(--my) var(--mx) calc(var(--my) + 4px)}
+.page.paged .text{max-width:none;margin:0;column-fill:auto;will-change:transform}
+.page.paged .secnav{display:none}
+.pdfwrap{overflow:auto;max-width:100%;text-align:center}
+.pdfwrap canvas{display:inline-block;background:#fff;box-shadow:0 0 0 1px var(--line)}
+:root[data-dark="1"] .pdfwrap canvas.inv{filter:invert(.9) hue-rotate(180deg)}
+
+/* status bar under the page */
+.foot{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:3px 16px 5px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:22px;background:var(--surface)}
+.foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot .l{min-width:0;flex:1}
+.foot .r{flex:none}
+.pill{position:absolute;left:50%;transform:translateX(-50%);z-index:8;border:1.5px solid var(--ink);background:var(--raised);border-radius:999px;padding:0 16px;min-height:40px;font-weight:700;white-space:nowrap}
+#backPill{top:70px}
+body.focus #backPill{top:14px}
+.autobar{position:absolute;right:12px;bottom:12px;z-index:8;display:flex;align-items:center;gap:4px;border:1.5px solid var(--ink);background:var(--raised);border-radius:999px;padding:3px}
+.autobar button{width:40px;height:40px;border-radius:50%;border:0;background:none;font-weight:700;font-size:18px}
+.autobar span{font-size:12px;font-weight:700;min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+
+.player{border-top:2px solid var(--ink);background:var(--raised);padding:6px 14px 10px;display:flex;flex-direction:column;gap:2px}
+.seek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;justify-content:center;gap:2px}
+@media (max-width:400px){ .ic{width:38px} .speed{min-width:48px} .ic.play{width:54px;height:54px} }
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:center;border-bottom:1px solid var(--line)}
+.vrow .pick{all:unset;cursor:pointer;min-height:48px;display:flex;flex-direction:column;justify-content:center;padding:4px 0}
+.vrow .pick b{font-size:15px} .vrow .pick small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrow.on .pick b::before{content:"\25CF  "}
+.vrow button.sm{width:44px;height:44px;border:0;background:none;font-size:20px}
+.vgh{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:14px 0 4px}
+.ic{width:44px;height:46px;border-radius:50%;border:0;background:none;display:grid;place-items:center}
+.ic svg{width:24px;height:24px;fill:currentColor}
+.ic.play{width:58px;height:58px;background:var(--accent);color:var(--on-accent)}
+.ic.play svg{width:28px;height:28px}
+.speed{min-width:56px;min-height:40px;border-radius:4px;border:1.5px solid var(--ink);background:none;font-weight:700;font-variant-numeric:tabular-nums}
+.status{text-align:center;font-size:13px;color:var(--muted);min-height:1.4em;margin:0}
+body.mini .player .ctl,body.mini .player .status{display:none}
+body.mini.tts .player .ctl,body.mini.tts .player .status{display:flex}
+body.mini.tts .player .status{display:block}
+
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--ink);background:var(--raised);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{min-height:52px;border:0;background:none;font-weight:700;color:var(--muted);font-size:14px}
+.tabs button.on{color:var(--on-accent);background:var(--accent)}
+
+/* immersive page: only the book */
+body.focus .side,body.focus .tabs,body.focus .rhead,body.focus .player{display:none}
+body.focus .app{grid-template-columns:minmax(0,1fr)}
+body.focus .page{padding-top:max(var(--my),env(safe-area-inset-top,0px))}
+
+/* sheets */
+.scrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.08)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:82%;overflow-y:auto;background:var(--raised);border-top:2px solid var(--ink);
+  padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.sheet.tall{height:82%}
+.sheet>*{flex-shrink:0}
+.side>*{flex-shrink:0}
+.group>*{flex-shrink:0}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-14px;background:var(--raised);padding:4px 0;z-index:2}
+.sheethead h3{font-family:var(--serif);font-weight:600;font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{min-height:38px;border:0;background:var(--raised);font-weight:700;color:var(--muted);font-size:14px}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
+.list .go{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;min-height:44px;padding:6px 0}
+.list .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .go small{color:var(--muted);font-variant-numeric:tabular-nums}
+.list .go.cur span{font-weight:700}
+.list .go.cur span::before{content:"\25B8 "}
+.list .go.wrap span{white-space:normal;display:block}
+.list .go.wrap em{display:block;font-family:var(--serif);color:var(--muted);margin-top:2px;font-style:italic}
+.list .go.wrap q{quotes:none;font-family:var(--serif)}
+.list .lv1 .go{padding-left:16px} .list .lv2 .go{padding-left:32px} .list .lv3 .go{padding-left:48px}
+.list .x{width:44px;height:44px;border:0;background:none;font-size:18px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.quote{margin:0;padding:10px 12px;border-left:4px solid var(--ink);background:var(--surface);font-family:var(--serif);font-size:15px;line-height:1.5;max-height:7.5em;overflow-y:auto}
+textarea{width:100%;min-height:84px;border-radius:4px;border:1.5px solid var(--ink);background:var(--surface);padding:10px;resize:vertical}
+.word{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.lookup{border:1.5px solid var(--ink);border-radius:4px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.lookup ol{margin:0;padding-left:20px} .lookup li{margin:2px 0}
+.lookup .pos{font-weight:700;font-style:italic;color:var(--muted)}
+.lookup img{float:right;max-width:96px;margin:0 0 6px 10px;border:1px solid var(--line)}
+.lookup p{margin:0}
+.lookup a{color:inherit;font-weight:700}
+.hlrow{display:flex;gap:8px;flex-wrap:wrap}
+.hlc{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:700}
+.hlc.on{box-shadow:0 0 0 2px var(--raised),0 0 0 4px var(--ink)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.swatch{min-height:56px;border-radius:4px;border:1.5px solid var(--line);font-weight:700;font-size:13px;display:grid;place-items:center}
+.swatch.on{border:3px solid var(--ink)}
+.menu{display:flex;flex-direction:column}
+.mi{all:unset;cursor:pointer;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:50px;border-bottom:1px solid var(--line);font-weight:700}
+.mi small{color:var(--muted);font-weight:400}
+.res{font-family:var(--serif)}
+
+/* insights */
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{border:1.5px solid var(--ink);border-radius:4px;padding:10px;background:var(--raised)}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums;font-family:var(--serif)}
+.stat small{color:var(--muted);font-size:12px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:110px;border-bottom:1.5px solid var(--ink);padding-top:6px}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--muted)}
+.week i{display:block;width:100%;max-width:28px;background:var(--ink);min-height:2px}
+.week i.goal{background:repeating-linear-gradient(45deg,var(--ink) 0 3px,var(--mark) 3px 6px)}
+.week .lbl{display:grid;grid-template-columns:repeat(7,1fr)}
+.flash{border:1.5px solid var(--ink);border-radius:4px;background:var(--surface);padding:18px;display:flex;flex-direction:column;gap:12px;min-height:200px}
+.flash .word{text-align:center}
+.flash .ctx{font-family:var(--serif);color:var(--muted);font-size:15px}
+.about{font-size:13px;color:var(--muted);border-top:1.5px solid var(--ink);padding-top:12px}
+.about b{color:var(--ink)}
+
+/* overlays: brightness and warm light */
+#warm{position:fixed;inset:0;z-index:46;pointer-events:none;background:#ff8a00;mix-blend-mode:multiply;opacity:0}
+#dim{position:fixed;inset:0;z-index:47;pointer-events:none;background:#000;opacity:0}
+.toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:60;background:var(--accent);color:var(--on-accent);padding:10px 18px;border-radius:4px;font-weight:700;pointer-events:none}
+
+/* sleep screen */
+.lock{position:fixed;inset:0;z-index:50;background:var(--paper);color:var(--press);display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none;touch-action:none}
+.artbox{flex:1;min-height:0;position:relative}
+.artbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 5s ease-in-out}
+.artbox canvas.show{opacity:1}
+.lockfoot{border-top:2px solid var(--press);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.lockfoot div{min-width:0}
+.lockfoot b{display:block;font-family:var(--serif);font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lockfoot span{font-size:13px;font-variant-numeric:tabular-nums}
+.hold{position:relative;overflow:hidden;flex:none;min-height:48px;padding:0 18px;border:2px solid var(--press);background:var(--paper);color:var(--press);font-weight:700;border-radius:4px;touch-action:none}
+.hold i{position:absolute;left:0;bottom:0;height:6px;width:0;background:var(--press)}
+.hold.down i{width:100%;transition:width .8s linear}
+
+@media (max-width:719px){
+  body[data-view="read"] .side{display:none}
+  body:not([data-view="read"]) .reader{display:none}
+  body:not([data-view="shelf"]) .shelfgrp{display:none}
+  body:not([data-view="voice"]) .voicegrp{display:none}
+  body:not([data-view="stats"]) .statgrp{display:none}
+}
+@media (min-width:720px){
+  .app{grid-template-columns:minmax(300px,36%) minmax(0,1fr)}
+  .side{border-right:2px solid var(--ink);padding:22px 20px 32px}
+  .sidetabs{display:grid}
+  body:not([data-side="shelf"]) .shelfgrp{display:none}
+  body:not([data-side="voice"]) .voicegrp{display:none}
+  body:not([data-side="stats"]) .statgrp{display:none}
+  .tabs{display:none}
+  .sheet{left:auto;right:16px;bottom:16px;width:420px;max-height:84%;border:2px solid var(--ink);border-radius:4px}
+  .sheet.tall{height:84%}
+}
+@media (prefers-reduced-motion:reduce){ .hold.down i{transition:none} .artbox canvas{transition:opacity 1s linear} }
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#dad9d2">
+<link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fold Reader">
+</head><body>
+
+<p class="notice envnote" id="envNote" hidden>The voice cannot play inside this view. Open this page in Chrome or Samsung Internet on your phone and it will read aloud there.</p>
+<div class="app">
+  <div class="side" id="side">
+    <div class="brand"><h1>Fold Reader</h1><span>Read, listen, remember</span></div>
+    <nav class="sidetabs" id="sidetabs"><button data-v="shelf">Library</button><button data-v="voice">Listen</button><button data-v="stats">Insights</button></nav>
+
+    <!-- LIBRARY -->
+    <section class="group shelfgrp" aria-labelledby="shelfLabel">
+      <div class="access" id="access">
+        <h2>Let the reader open your books</h2>
+        <p>Tap the button and your phone's file browser opens. Pick EPUB, PDF, Kindle (MOBI, AZW3), FB2, Word, RTF, HTML, Markdown, text or comic (CBZ) files. They stay on this device. You can also open a book from your file manager with “Open with Fold Reader”.</p>
+        <label class="btn primary" for="filePick">Choose books</label>
+      </div>
+      <input type="file" id="filePick" multiple class="vh" tabindex="-1">
+
+      <div class="cont" id="cont">
+        <div id="contCover"></div>
+        <div class="conttxt"><span class="label">Continue reading</span><b id="contTitle"></b><small id="contSub"></small>
+          <div class="bar"><i id="contBar"></i></div>
+          <div class="acts"><button class="btn primary small" id="contRead">Read</button><button class="btn small" id="resume">Listen</button></div></div>
+      </div>
+
+      <button class="today" id="todayCard" style="text-align:left;font:inherit;color:inherit">
+        <svg class="ring" viewBox="0 0 54 54" aria-hidden="true"><circle class="tr" cx="27" cy="27" r="22"/><circle class="fg" id="ringFg" cx="27" cy="27" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"/></svg>
+        <span><b id="todayTxt">0 of 20 min today</b><small id="streakTxt">Read a little every day to build a streak.</small></span>
+      </button>
+
+      <div class="grouphead"><span class="label" id="shelfLabel">Library</span>
+        <span class="acts"><label class="btn small" for="filePick" id="addMore" hidden>Add books</label></span></div>
+      <div class="search" id="libTools">
+        <input type="search" id="libQ" placeholder="Search title or author" aria-label="Search the library">
+        <select id="libSort" aria-label="Sort" style="width:auto"><option value="recent">Recent</option><option value="title">Title</option><option value="author">Author</option><option value="progress">Progress</option><option value="added">Added</option></select>
+        <button class="iconbtn" id="libView" aria-label="Show as list"><svg viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h14"/></svg></button>
+      </div>
+      <div class="chips scroll" id="libFilter"></div>
+      <ul class="books" id="books"></ul>
+      <p class="hint" id="shelfNote"></p>
+    </section>
+
+    <!-- LISTEN -->
+    <section class="group voicegrp" aria-labelledby="voiceLabel">
+      <span class="label" id="voiceLabel">Voice</span>
+      <p class="notice" id="noSpeech" hidden>This browser has no speech voices. Open the page in Chrome or Samsung Internet, and check that a text-to-speech engine is installed in your phone's settings.</p>
+      <div class="row"><span class="lab">Reading style</span>
+        <div class="chips" id="presets">
+          <button class="chip" data-p="natural">Natural</button><button class="chip" data-p="story">Bedtime story</button><button class="chip" data-p="deep">Deep</button>
+          <button class="chip" data-p="bright">Bright</button><button class="chip" data-p="brisk">Brisk study</button></div></div>
+      <div class="row"><label for="lang">Language</label><select id="lang"></select></div>
+      <div class="row"><label for="voice">Voice</label>
+        <div class="two"><select id="voice"></select><button class="btn" id="preview">Preview</button></div>
+        <p class="hint" id="voiceHint"></p><button class="btn" id="allVoices">Browse all voices and accents</button></div>
+      <div class="row"><div class="top"><label for="rate">Speed</label><output id="rateOut"></output></div><input type="range" id="rate" min="0.5" max="3" step="0.05"></div>
+      <div class="row"><div class="top"><label for="pitch">Tone</label><output id="pitchOut"></output></div><input type="range" id="pitch" min="0.5" max="2" step="0.05"></div>
+      <div class="row"><div class="top"><label for="volume">Volume</label><output id="volumeOut"></output></div><input type="range" id="volume" min="0" max="1" step="0.05"></div>
+      <div class="row"><div class="top"><label for="gap">Pause between sentences</label><output id="gapOut"></output></div><input type="range" id="gap" min="0" max="1200" step="50"></div>
+
+      <span class="label">Listening</span>
+      <div class="row"><label for="sleep">Sleep timer</label>
+        <select id="sleep"><option value="0">Off</option><option value="10">Stop after 10 minutes</option><option value="20">Stop after 20 minutes</option><option value="30">Stop after 30 minutes</option><option value="45">Stop after 45 minutes</option><option value="60">Stop after 1 hour</option><option value="-1">Stop at the end of this chapter</option></select></div>
+      <label class="check" for="awake"><input type="checkbox" id="awake">Keep the screen on while reading</label>
+      <label class="check" for="follow"><input type="checkbox" id="follow">Turn the page to follow the voice</label>
+      <label class="check" for="readHeads"><input type="checkbox" id="readHeads">Pause longer after chapter titles</label>
+      <button class="btn" id="reset">Reset voice settings</button>
+
+      <span class="label">Sleep screen</span>
+      <div class="row"><label for="artPick">Art</label><select id="artPick"></select></div>
+      <div class="row"><span class="lab">Your own pictures</span><p class="hint" id="picNote"></p>
+        <div class="chips"><label class="btn small" for="picFile">Add pictures</label><button class="btn small" id="picClear" hidden>Remove all</button></div>
+        <input type="file" id="picFile" accept="image/*" multiple class="vh" tabindex="-1"></div>
+      <div class="row"><span class="lab">How photographs are drawn</span><div class="chips" id="styleChips">
+        <button class="chip" data-v="pencil">Pencil</button><button class="chip" data-v="charcoal">Charcoal</button><button class="chip" data-v="photo">Plain photograph</button></div></div>
+      <div class="two"><p class="hint">Covers the screen with the art, keeps the screen on and blocks touches. The voice keeps reading.</p><button class="btn" id="lockNow2">Show now</button></div>
+      <label class="check" for="autoLock"><input type="checkbox" id="autoLock">Put the art up when I press the power button</label>
+    </section>
+
+    <!-- INSIGHTS -->
+    <section class="group statgrp" aria-labelledby="statLabel">
+      <span class="label" id="statLabel">Reading insights</span>
+      <div class="stats3">
+        <div class="stat"><b id="stToday">0 min</b><small>today</small></div>
+        <div class="stat"><b id="stStreak">0</b><small>day streak</small></div>
+        <div class="stat"><b id="stBooks">0</b><small id="stBooksL">books this year</small></div>
+      </div>
+      <div class="card"><div class="two"><h3>This week</h3><small class="hint" id="stWeek"></small></div><div class="week" id="weekBars"></div></div>
+      <div class="stats3">
+        <div class="stat"><b id="stMonth">0 h</b><small>this month</small></div>
+        <div class="stat"><b id="stYear">0 h</b><small>this year</small></div>
+        <div class="stat"><b id="stWpm">—</b><small>words a minute</small></div>
+      </div>
+      <div class="row"><label for="goalMin">Daily goal</label><select id="goalMin"><option value="5">5 minutes a day</option><option value="10">10 minutes a day</option><option value="15">15 minutes a day</option><option value="20">20 minutes a day</option><option value="30">30 minutes a day</option><option value="45">45 minutes a day</option><option value="60">1 hour a day</option><option value="90">1½ hours a day</option></select></div>
+      <div class="row"><label for="goalBooks">Books to finish this year</label><input type="number" id="goalBooks" min="1" max="365" inputmode="numeric"></div>
+      <div class="row"><span class="label">Time with each book</span><ul class="list" id="bookTimes"></ul></div>
+
+      <span class="label">Vocabulary builder</span>
+      <p class="hint" id="vocabNote">Press and hold a word while reading, then tap Define. The word and the sentence it came from are saved here.</p>
+      <div class="seg" id="vocabSeg"><button data-v="learning" class="on">Learning</button><button data-v="mastered">Mastered</button></div>
+      <ul class="list" id="vocabList"></ul>
+      <button class="btn" id="flashBtn">Flashcards</button>
+      <div class="flash" id="flash" hidden>
+        <div class="two"><span class="label" id="flashCount"></span><button class="btn small" id="flashClose">Close</button></div>
+        <div class="word" id="flashWord"></div>
+        <div class="ctx" id="flashCtx"></div>
+        <div id="flashDef" class="lookup" hidden></div>
+        <div class="chips" id="flashActs"><button class="btn primary small" id="flashShow">Show meaning</button></div>
+        <div class="chips" id="flashJudge" hidden><button class="btn small" id="flashAgain">Still learning</button><button class="btn primary small" id="flashKnow">Mastered</button></div>
+      </div>
+
+      <span class="label">Backup</span>
+      <p class="hint">A backup holds your places, bookmarks, highlights, notes, collections, reading time, vocabulary and settings. Book files are not included: add them again and everything reattaches.</p>
+      <div class="chips"><button class="btn small" id="bkExport">Copy backup</button><button class="btn small" id="bkSave">Save backup file</button><label class="btn small" for="bkFile">Restore from file</label><button class="btn small" id="bkPaste">Restore from clipboard</button></div>
+      <input type="file" id="bkFile" accept=".json,application/json,text/plain" class="vh" tabindex="-1">
+
+      <div class="about" id="about"><b>Fold Reader 2.0</b><br>© 2026 Leigh McEnderry. All rights reserved.<br>
+        PDF engine: PDF.js (Apache 2.0). ZIP engine: JSZip (MIT). Typefaces: Literata, Merriweather, EB Garamond, Atkinson Hyperlegible, Lexend, OpenDyslexic (SIL Open Font License).</div>
+    </section>
+  </div>
+
+  <!-- READER -->
+  <div class="reader" id="reader">
+    <div class="rhead"><div class="ttl"><h2 id="bookTitle">Fold Reader</h2><p id="bookSub">&nbsp;</p></div>
+      <button class="tool" id="findBtn" aria-label="Search in this book"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></button>
+      <button class="tool" id="bm" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 3.5h10v17l-5-3.8-5 3.8z"/></svg></button>
+      <button class="tool" id="aaBtn" aria-label="Page display">Aa</button>
+      <button class="tool" id="tocBtn" aria-label="Contents, bookmarks and notes"><svg viewBox="0 0 24 24"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg></button>
+      <button class="tool" id="moreBtn" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="18.5" r="1.3"/></svg></button>
+    </div>
+    <div class="page" id="page"><div class="text" id="text"></div></div>
+    <div class="foot" id="foot"><span class="l" id="footL"></span><span class="r" id="footR"></span></div>
+    <button class="pill" id="backPill" hidden></button>
+    <div class="autobar" id="autobar" hidden><button id="autoSlow" aria-label="Slower">−</button><span id="autoSpd"></span><button id="autoFast" aria-label="Faster">+</button><button id="autoStop" aria-label="Stop auto scroll">■</button></div>
+    <div class="player">
+      <div class="seek"><span id="pgNow">1</span><input type="range" id="seek" min="1" max="1" step="1" value="1" aria-label="Page"><span id="pgMax">1</span></div>
+      <div class="ctl">
+        <button class="speed" id="speedBtn" aria-label="Change speed">1×</button>
+        <button class="ic" id="voiceBtn" aria-label="Choose a voice"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.6-3.6 3-5.6 6-5.6s5.4 2 6 5.6M16.5 6.5a4 4 0 0 1 0 5M19 4a7.5 7.5 0 0 1 0 10"/></svg></button>
+        <button class="ic" id="prevPage" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="ic" id="prevS" aria-label="Previous sentence"><svg viewBox="0 0 24 24"><path d="M15.5 5v14L5 12z"/></svg></button>
+        <button class="ic play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="ic" id="nextS" aria-label="Next sentence"><svg viewBox="0 0 24 24"><path d="M8.5 5v14L19 12z"/></svg></button>
+        <button class="ic" id="nextPage" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-v="shelf">Library</button><button data-v="read">Reading</button><button data-v="voice">Listen</button><button data-v="stats">Insights</button>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<!-- page display -->
+<div class="sheet" id="aaSheet" hidden>
+  <div class="sheethead"><h3>Page display</h3><button class="btn small" data-close>Done</button></div>
+  <div class="seg" id="aaSeg"><button data-v="text" class="on">Text</button><button data-v="layout">Layout</button><button data-v="colour">Colour</button></div>
+  <div class="aapane" data-pane="text">
+    <div class="row"><span class="lab">Typeface</span><div class="chips" id="fontChips"></div>
+      <div class="chips"><label class="btn small" for="fontFile">Add a font file</label></div>
+      <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/*" class="vh" tabindex="-1"></div>
+    <div class="row"><div class="top"><label for="size">Text size</label><output id="sizeOut"></output></div>
+      <div class="three"><button class="btn small" id="sizeDn" aria-label="Smaller">A−</button><input type="range" id="size" min="12" max="40" step="1"><button class="btn small" id="sizeUp" aria-label="Larger">A+</button></div></div>
+    <div class="row"><div class="top"><label for="lh">Line spacing</label><output id="lhOut"></output></div><input type="range" id="lh" min="1.1" max="2.4" step="0.05"></div>
+    <div class="row"><div class="top"><label for="para">Space between paragraphs</label><output id="paraOut"></output></div><input type="range" id="para" min="0" max="1.6" step="0.1"></div>
+    <div class="row"><div class="top"><label for="indent">First-line indent</label><output id="indentOut"></output></div><input type="range" id="indent" min="0" max="3" step="0.25"></div>
+    <div class="row"><div class="top"><label for="ls">Letter spacing</label><output id="lsOut"></output></div><input type="range" id="ls" min="-0.02" max="0.12" step="0.01"></div>
+    <label class="check" for="bold"><input type="checkbox" id="bold">Bolder text</label>
+    <label class="check" for="justify"><input type="checkbox" id="justify">Justify text to both edges</label>
+    <label class="check" for="hyph"><input type="checkbox" id="hyph">Hyphenate long words</label>
+  </div>
+  <div class="aapane" data-pane="layout" hidden>
+    <div class="row"><span class="lab">Reading mode</span><div class="chips" id="modeChips"><button class="chip" data-v="paged">Pages</button><button class="chip" data-v="scroll">Scroll</button></div></div>
+    <div class="row"><span class="lab">Page turn</span><div class="chips" id="animChips"><button class="chip" data-v="curl">Book</button><button class="chip" data-v="slide">Slide</button><button class="chip" data-v="fade">Fade</button><button class="chip" data-v="none">None</button></div></div>
+    <label class="check" for="dual"><input type="checkbox" id="dual">Two columns when the screen is wide or unfolded</label>
+    <div class="row"><div class="top"><label for="mx">Side margins</label><output id="mxOut"></output></div><input type="range" id="mx" min="6" max="90" step="2"></div>
+    <div class="row"><div class="top"><label for="my">Top and bottom margins</label><output id="myOut"></output></div><input type="range" id="my" min="6" max="90" step="2"></div>
+    <div class="row"><span class="lab">Tapping the page</span><div class="chips" id="tapChips"><button class="chip" data-v="lr">Left back, right forward</button><button class="chip" data-v="fwd">Both sides forward</button><button class="chip" data-v="off">Off</button></div>
+      <p class="hint">The middle of the page shows or hides the menus. Swipe sideways to turn, pinch to resize text, slide up and down along the left edge to change brightness.</p></div>
+    <label class="check" for="volKeys"><input type="checkbox" id="volKeys">Volume buttons turn pages</label>
+    <label class="check" for="statusBar"><input type="checkbox" id="statusBar">Status bar with chapter, page, time and battery</label>
+    <label class="check" for="miniPlayer"><input type="checkbox" id="miniPlayer">Hide the listening controls until I press play</label>
+    <div class="row" id="pdfRow"><span class="lab">PDF pages</span><div class="chips" id="pdfChips"><button class="chip" data-v="reflow">Reflowed text</button><button class="chip" data-v="original">Original layout</button></div></div>
+  </div>
+  <div class="aapane" data-pane="colour" hidden>
+    <div class="swatches" id="themeChips"></div>
+    <div class="row" id="customRow"><span class="lab">Your own colours</span><div class="chips" style="align-items:center"><label class="check" style="min-height:40px">Page <input type="color" id="cBg"></label><label class="check" style="min-height:40px">Text <input type="color" id="cFg"></label></div></div>
+    <div class="row"><div class="top"><label for="bright">Brightness</label><output id="brightOut"></output></div><input type="range" id="bright" min="0.2" max="1" step="0.02"></div>
+    <div class="row"><div class="top"><label for="warm">Warm light</label><output id="warmOut"></output></div><input type="range" id="warmR" min="0" max="1" step="0.05"></div>
+    <label class="check" for="grayCovers"><input type="checkbox" id="grayCovers">Show covers in black and white</label>
+  </div>
+</div>
+
+<!-- contents, bookmarks, notes -->
+<div class="sheet tall" id="tocSheet" hidden>
+  <div class="sheethead"><h3 id="tocTitle">Contents</h3><button class="btn small" data-close>Done</button></div>
+  <div class="seg" id="tocSeg"><button data-v="chap" class="on">Contents</button><button data-v="marks">Bookmarks</button><button data-v="notes">Notes</button></div>
+  <div class="tocpane" data-pane="chap">
+    <div class="row"><label for="goNum">Go to page</label><div class="two"><input type="number" id="goNum" min="1" inputmode="numeric"><button class="btn" id="goBtn">Go</button></div></div>
+    <ul class="list" id="chapList"></ul><p class="hint" id="chapNone">This book has no chapter list. Use the page number or search instead.</p>
+  </div>
+  <div class="tocpane" data-pane="marks" hidden><ul class="list" id="bmList"></ul><p class="hint" id="bmNone">No bookmarks yet. Tap the ribbon at the top of a page to add one.</p></div>
+  <div class="tocpane" data-pane="notes" hidden>
+    <div class="chips" id="anFilter"></div>
+    <ul class="list" id="anList"></ul><p class="hint" id="anNone">Nothing marked yet. Press and hold a sentence to highlight it, write a note or look up a word.</p>
+    <div class="chips"><button class="btn small" id="anCopy" hidden>Copy all as text</button><button class="btn small" id="anSave" hidden>Save as file</button></div>
+  </div>
+</div>
+
+<!-- word lookup and marking -->
+<div class="sheet" id="noteSheet" hidden>
+  <div class="sheethead"><h3 id="noteHead">Selection</h3><button class="btn small" data-close>Done</button></div>
+  <div id="wordBox"><div class="word" id="lkWord"></div>
+    <div class="chips" id="lkTabs" style="margin-top:8px"><button class="chip" data-v="dict">Define</button><button class="chip" data-v="wiki">Wikipedia</button><button class="chip" data-v="tr">Translate</button><button class="chip" data-v="web">Search web</button></div>
+    <div class="lookup" id="lkOut" hidden style="margin-top:10px"></div></div>
+  <p class="quote" id="noteQuote"></p>
+  <div class="hlrow" id="hlRow">
+    <button class="hlc" data-c="yellow" style="background:var(--hy)" aria-label="Yellow highlight"></button><button class="hlc" data-c="green" style="background:var(--hg)" aria-label="Green highlight"></button>
+    <button class="hlc" data-c="blue" style="background:var(--hb)" aria-label="Blue highlight"></button><button class="hlc" data-c="pink" style="background:var(--hp)" aria-label="Pink highlight"></button>
+    <button class="hlc" data-c="under" aria-label="Underline"><u>U</u></button><button class="hlc" data-c="" aria-label="No highlight">×</button></div>
+  <div class="chips"><button class="chip" id="readHere">Read aloud from here</button><button class="chip" id="copySent">Copy</button><button class="chip" id="trSent">Translate sentence</button><button class="chip" id="extendSent">Include next sentence</button></div>
+  <div class="row"><label for="noteText">Your note</label><textarea id="noteText" placeholder="Write a thought to keep with this passage"></textarea></div>
+  <div class="chips"><button class="btn primary small" id="noteSave">Save note</button><button class="btn small" id="noteDel" hidden>Delete note</button></div>
+</div>
+
+<!-- voices -->
+<div class="sheet tall" id="voiceSheet" hidden>
+  <div class="sheethead"><h3>Voices</h3><button class="btn small" data-close>Done</button></div>
+  <p class="hint" id="vsNow"></p>
+  <input type="search" id="vsQ" placeholder="Search: British, French, Spanish, Chinese, Russian…">
+  <div class="chips scroll" id="vsFilter"></div>
+  <label class="check" for="vsBookText"><input type="checkbox" id="vsBookText">▶ plays a line from this book (hear an accent on your book's language)</label>
+  <label class="check" for="vsBook"><input type="checkbox" id="vsBook">Use this voice only for this book</label>
+  <div id="vsList"></div>
+  <div class="card"><h3>Want more voices or accents?</h3>
+    <p class="hint">Voices come from your phone's speech engine. Download extra languages and accents there, such as English (United Kingdom), English (Nigeria), Chinese (Mandarin or Cantonese), Russian, French, Spanish, Italian, Filipino, Japanese or Swahili, then come back here: they appear in this list.</p>
+    <div class="chips"><button class="btn primary small" id="vsInstall">Download voices</button><button class="btn small" id="vsSettings">Speech settings</button><button class="btn small" id="vsRefresh">Refresh list</button></div></div>
+</div>
+
+<!-- search inside the book -->
+<div class="sheet tall" id="findSheet" hidden>
+  <div class="sheethead"><h3>Search this book</h3><button class="btn small" data-close>Done</button></div>
+  <div class="two"><input type="search" id="findQ" placeholder="Word or phrase" enterkeyhint="search"><button class="btn primary" id="findGo">Search</button></div>
+  <p class="hint" id="findNote"></p>
+  <ul class="list" id="findList"></ul>
+</div>
+
+<!-- more -->
+<div class="sheet" id="moreSheet" hidden>
+  <div class="sheethead"><h3>More</h3><button class="btn small" data-close>Done</button></div>
+  <div class="menu">
+    <button class="mi" id="miXray"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5M16 6.5h5M16 10.5h5M17.5 14.5h3.5"/></svg><span>X-Ray<br><small>People, places and terms in this book</small></span><span></span></button>
+    <button class="mi" id="miAuto"><svg viewBox="0 0 24 24"><path d="M12 4v16M6 14l6 6 6-6"/></svg><span id="miAutoT">Auto scroll<br><small>Hands-free reading</small></span><span></span></button>
+    <button class="mi" id="miMark"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3"/></svg><span>Highlight or note<br><small>The sentence at the top of this page</small></span><span></span></button>
+    <button class="mi" id="miInfo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v6M12 7.5v.2"/></svg><span>About this book<br><small>Title, author, collections, finished</small></span><span></span></button>
+    <button class="mi" id="miCopy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="1.5"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg><span>Copy this page's text</span><span></span></button>
+    <button class="mi" id="miStart"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5L9 12l10 7z"/></svg><span>Go to the beginning</span><span></span></button>
+    <button class="mi" id="miVoice"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Voice and listening<br><small>Change the voice, speed, tone and sleep timer</small></span><span></span></button>
+    <button class="mi" id="miLock"><svg viewBox="0 0 24 24"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg><span>Sleep screen<br><small>Art over the screen while the voice reads</small></span><span></span></button>
+    <button class="mi" id="miFs"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen<br><small>Or tap the middle of the page</small></span><span></span></button>
+  </div>
+</div>
+
+<!-- x-ray -->
+<div class="sheet tall" id="xraySheet" hidden>
+  <div class="sheethead"><h3 id="xrayHead">X-Ray</h3><button class="btn small" data-close>Done</button></div>
+  <p class="hint" id="xrayNote"></p>
+  <button class="btn small" id="xrayBack" hidden style="align-self:flex-start">‹ All names</button>
+  <ul class="list" id="xrayList"></ul>
+</div>
+
+<!-- book details -->
+<div class="sheet tall" id="infoSheet" hidden>
+  <div class="sheethead"><h3>About this book</h3><button class="btn small" data-close>Done</button></div>
+  <div class="cont" style="grid-template-columns:96px minmax(0,1fr)"><div id="infoCover"></div><div class="conttxt"><small id="infoFacts"></small><div class="bar"><i id="infoBar"></i></div></div></div>
+  <div class="row"><label for="infoTitle">Title</label><input type="text" id="infoTitle"></div>
+  <div class="row"><label for="infoAuthor">Author</label><input type="text" id="infoAuthor"></div>
+  <div class="row"><span class="lab">Collections</span><div class="chips" id="infoCols"></div>
+    <div class="two"><input type="text" id="newCol" placeholder="New collection, e.g. Book club"><button class="btn small" id="newColBtn">Add</button></div></div>
+  <div class="chips"><button class="btn primary small" id="infoOpen">Open</button><button class="btn small" id="infoDone">Mark as finished</button><button class="btn small" id="infoReset">Start again from the beginning</button><button class="btn small danger" id="infoRm">Remove from library</button></div>
+</div>
+
+<div id="warm"></div><div id="dim"></div>
+<div class="toast" id="toast" hidden></div>
+
+<div class="lock" id="lock" hidden>
+  <div class="artbox"><canvas id="artA" aria-label="Sleep screen art"></canvas><canvas id="artB" aria-hidden="true"></canvas></div>
+  <div class="lockfoot"><div><b id="lockTitle"></b><span id="lockSub"></span></div><button class="hold" id="unlock">Hold to unlock<i></i></button></div>
+</div>
+
+<script src="pdf.min.js"></script>
+<script src="pdf.worker.min.js"></script>
+<script src="jszip.min.js"></script>
+<script src="formats.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body></html>
