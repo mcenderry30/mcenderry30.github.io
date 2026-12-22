@@ -377,3 +377,10 @@ body.modern #trouble{background:rgba(26,25,23,.92);-webkit-backdrop-filter:blur(
   body.modern #controls{padding-top:40px}
 }
 body.modern .dial{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--pad),#000 calc(100% - var(--pad)),transparent)}
+body.modern main:has(>.live){padding-bottom:0;overflow:hidden}
+body.modern .groupTitle{flex:none}
+/* The LIVE sign: a small lit studio lamp, used in both looks in place of a dot */
+.row.up span::after,body.modern .row.up span::after{display:none}
+.liveSign{display:inline-block;margin-left:12px;padding:5px 10px 4px;border-radius:4px;font:700 13px/1 Instrument,sans-serif;letter-spacing:.06em;color:#fff;vertical-align:middle;
+  background:radial-gradient(ellipse at 50% 55%,rgba(255,255,255,.42),transparent 62%),linear-gradient(#ee1c3f,#f4607a 49%,#e60a28 51%,#d90622);
+  box-shadow:0 0 0 1px #14060a,0 0 0 3px #6d0a1c,0 0 14px rgba(240,20,60,.5);text-shadow:0 0 7px rgba(255,255,255,.85)}

@@ -456,8 +456,11 @@
             c.paint = function () {
               var v = stateOf(c);
               r.className = 'row ' + (v || '');
-              s.textContent = (byTopic ? c.group + ', ' : '') + (v === 'up' ? 'on air' : v === 'down' ? 'off air' : v === 'web' ? (c.site ? 'opens website' : 'opens YouTube') : 'checking');
+              s.textContent = (byTopic ? c.group + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (c.site ? 'opens website' : 'opens YouTube') : 'checking');
               s.textContent = s.textContent[0].toUpperCase() + s.textContent.slice(1);
+              if (v === 'up') {                      // a lit LIVE sign at the end of the row, in both looks
+                s.textContent = byTopic ? c.group : ''; add(s, el('i', 'liveSign', 'LIVE'));
+              }
             };
             c.paint();
             if (seen) seen.observe(r); else if (!stateOf(c)) waiting.push(c);

@@ -154,6 +154,7 @@
   /* Every word typed must appear somewhere in the channel's name, country, topic or the country's other names. */
   function finds(c, words) {
     if (!c.hay) c.hay = plainText(c.name + ' ' + c.group + ' ' + (ALSO[c.group] || '') + ' ' + (c.topic || '') + ' ' + (c.sport ? c.sport + ' ' + (SPORT_WORDS[c.sport] || '') : ''));
+    if (c.hay.indexOf('~') < 0) c.hay += ' ~' + c.hay.replace(/[^a-z0-9\s]/g, '');   // so 'etv' finds e.tv
     return plainText(words).split(/\s+/).every(function (w) { return c.hay.indexOf(w) >= 0; });
   }
   function flag(code) { return code ? String.fromCodePoint.apply(null, code.split('').map(function (l) { return 127397 + l.charCodeAt(0); })) : '\ud83c\udf10'; }
