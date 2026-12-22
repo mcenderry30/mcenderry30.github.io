@@ -66,6 +66,25 @@
   }
   function progress(id) { return watching.filter(function (w) { return w.id === id; })[0]; }
 
+  /* ---------- Who else is watching ---------- */
+  var crowd = null, POPULAR = 'Most watched', crowdPaint = null, crowdMap = null;
+  function people(n) { return n + (n === 1 ? ' person' : ' people'); }
+  function watchingNow(c) { return crowd && crowd.on ? crowd.now[crowd.code(c.group, c.name)] || 0 : 0; }
+  function weekOf(c) { return crowd && crowd.on ? crowd.week[crowd.code(c.group, c.name)] || 0 : 0; }
+  /* The channels others watch most this week, best first. */
+  function popular(g) {
+    if (!crowd || !crowd.on) return [];
+    if (!crowdMap) { crowdMap = {}; g.channels.forEach(function (c) { crowdMap[crowd.code(c.group, c.name)] = c; }); }
+    return crowd.top.map(function (k) { return crowdMap[k]; }).filter(Boolean).slice(0, 50);
+  }
+  function crowdWords(c) { var n = watchingNow(c), w = weekOf(c); return n ? n + ' watching now' : w ? 'Watched ' + (w === 1 ? 'once' : w + ' times') + ' this week' : ''; }
+  function crowdChanged() {
+    var pill = $('online'); pill.hidden = !crowd.on;
+    pill.textContent = crowd.online + ' online';
+    pill.setAttribute('aria-label', people(crowd.online) + ' using Rewind TV now. See what is watched most');
+    if (crowdPaint && player.hidden) crowdPaint();
+  }
+
   /* ---------- Views and going back ---------- */
   var stack = [], token = 0;
   function show(view, arg, opts) {
@@ -79,7 +98,7 @@
       }
       stack.push({ view: view, arg: arg });
     }
-    token++;
+    token++; crowdPaint = null;
     main.textContent = ''; main.scrollTop = 0;
     if (tape && !still && view !== 'countries') { main.classList.remove('rew'); void main.offsetWidth; main.classList.add('rew'); }   // a short tracking wobble, as when a tape is wound on
     var tab = stack[0].view;
@@ -181,6 +200,7 @@
       needle.style.left = (C.DECADES.indexOf(decade) + 0.5) * 100 / C.DECADES.length + '%';
       words.textContent = 'Films and television from ' + decade + ' to ' + (decade + 9) + ', free to watch from the Internet Archive.';
       body.textContent = '';
+      add(body, crowdShelf());
       if (watching.length) add(body, shelf('Keep watching', watching.slice(0, 12), 'watching'));
       var shelves = C.shelvesFor(decade), left = shelves.length, failed = 0;
       shelves.forEach(function (def) {
@@ -208,7 +228,24 @@
     }
     tune.n = 0;
     tune();
+    crowdPaint = function () { var old = body.querySelector('.crowd'); if (old && !old.contains(document.activeElement)) body.replaceChild(crowdShelf(), old); };
   };
+  /* A row of the channels other people are watching. Empty, and so unseen, until there is something to show. */
+  function crowdShelf() {
+    var s = el('section', 'shelf crowd'), t = token; s.hidden = true;
+    if (!crowd || !crowd.on || !crowd.top.length) return s;
+    channels().then(function (g) {
+      var list = popular(g).slice(0, 15); if (t !== token || !list.length) return;
+      var strip = el('div', 'strip');
+      list.forEach(function (c) {
+        var b = button('tile', null, function () { before = b; if (c.web) openWeb(c); else playLive(c, list.filter(function (x) { return !x.web; })); });
+        b.dataset.key = 'crowd/' + c.group + '/' + c.name;
+        add(strip, add(b, el('b', '', c.name.replace(/ \(.*\)$/, '')), el('small', '', c.group), el('i', watchingNow(c) ? 'hot' : '', crowdWords(c))));
+      });
+      add(s, el('h2', '', 'What others are watching'), strip); s.hidden = false;
+    }, function () {});
+    return s;
+  }
 
   /* ---------- Search ---------- */
   views.search = function (text, t) {
@@ -263,6 +300,11 @@
       fx.dataset.key = 'tape'; fx.setAttribute('aria-pressed', tapeWanted); add(looks, fx);
     }
     add(page, el('h2', '', 'Look'), looks);
+    if (crowd && crowd.ready()) {
+      var row = el('div', 'looks'), sh = button('plain' + (crowd.sharing() ? ' on' : ''), 'Count me in', function () { crowd.setSharing(!crowd.sharing()); sh.classList.toggle('on', crowd.sharing()); sh.setAttribute('aria-pressed', crowd.sharing()); });
+      sh.dataset.key = 'share'; sh.setAttribute('aria-pressed', crowd.sharing()); add(row, sh);
+      add(page, el('h2', '', 'What others are watching'), row, note('When this is on, the app adds you to the online count and counts the live channel you watch. It uses a random number, never your name.'));
+    }
     add(page, note('Videos come from the Internet Archive and channel addresses from the public iptv-org and Free-TV lists. Rewind << TV hosts none of them. © 2026 Leigh McEnderry'));
   };
 
@@ -374,6 +416,7 @@
   function setState(c, v) { state[c.name + '|' + c.group] = v; }
   /* Channels that only stream on their own site play in that site's player, inside the app where possible. */
   function openWeb(c) {
+    if (crowd) crowd.watch(c.group, c.name, true);
     if (Box && Box.site) Box.site(c.web, c.name.replace(/ \(.*\)$/, ''), /\(live on eVOD/.test(c.name));
     else if (Box && Box.web) Box.web(c.web); else window.open(c.web);
   }
@@ -406,23 +449,24 @@
     channels().then(function (g) {
       if (t !== token) return;
       var known = {}; g.lands.forEach(function (l) { known[l.name] = l; });
-      if ((liveGroup === MINE && !mine.length) || (liveGroup === RECENT && !recent.length) || (!known[liveGroup] && g.topics.indexOf(liveGroup) < 0 && liveGroup !== MINE && liveGroup !== RECENT)) liveGroup = 'South Africa';
+      if ((liveGroup === MINE && !mine.length) || (liveGroup === RECENT && !recent.length) || (liveGroup === POPULAR && !popular(g).length) || (!known[liveGroup] && g.topics.indexOf(liveGroup) < 0 && liveGroup !== MINE && liveGroup !== RECENT && liveGroup !== POPULAR)) liveGroup = 'South Africa';
       visited = visited.filter(function (v) { return known[v]; });
       if (known[liveGroup] && visited.indexOf(liveGroup) < 0) visited.unshift(liveGroup);
       var every = button('chip all', 'All countries', function () { show('countries'); });
       every.dataset.key = 'group/*'; add(groups, every);
-      (recent.length ? [RECENT] : []).concat(mine.length ? [MINE] : [], visited, g.topics).forEach(function (name) {
+      (popular(g).length ? [POPULAR] : []).concat(recent.length ? [RECENT] : [],mine.length ? [MINE] : [], visited, g.topics).forEach(function (name) {
         var b = button('chip', (known[name] ? known[name].flag + '  ' : '') + name, function () { liveGroup = name; save('group', name); input.value = ''; fill(); });
         b.dataset.key = 'group/' + name; b.dataset.group = name;
         add(groups, b);
       });
+      crowdPaint = function () { list.querySelectorAll('.row').forEach(function (r) { r.channel.paint(); }); };
       var timer;
       input.oninput = function () { clearTimeout(timer); timer = setTimeout(fill, 350); };
       fill();
       if (usingKeys && (!document.activeElement || document.activeElement === document.body)) { var first = list.querySelector('.row') || groups.firstChild; first.focus({ preventScroll: true }); }
       function fill() {
         var turn = ++run, words = input.value.trim();
-        var own = words ? null : liveGroup === MINE ? mine : liveGroup === RECENT ? recent.slice() : null;
+        var own = words ? null : liveGroup === MINE ? mine : liveGroup === RECENT ? recent.slice() : liveGroup === POPULAR ? popular(g) : null;
         var rows = own || g.channels.filter(function (c) { return words ? C.finds(c, words) : c.group === liveGroup || c.topic === liveGroup; });
         // On the Sport list, a row of sports to narrow it down, busiest first.
         kinds.textContent = ''; kinds.hidden = words || liveGroup !== 'Sport';
@@ -460,10 +504,12 @@
             c.paint = function () {
               var v = stateOf(c);
               r.className = 'row ' + (v || '');
-              s.textContent = (byTopic ? c.group + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (Box && Box.site ? (c.site ? 'official player' : 'YouTube player') : c.site ? 'opens website' : 'opens YouTube') : 'checking');
+              var others = liveGroup === POPULAR && !words ? crowdWords(c) : watchingNow(c) ? crowdWords(c) : '';
+              if (others) others = others[0].toLowerCase() + others.slice(1);
+              s.textContent = (byTopic ? c.group + ', ' : '') + (others ? others + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (Box && Box.site ? (c.site ? 'official player' : 'YouTube player') : c.site ? 'opens website' : 'opens YouTube') : 'checking');
               s.textContent = s.textContent[0].toUpperCase() + s.textContent.slice(1);
               if (v === 'up') {                      // a lit LIVE sign at the end of the row, in both looks
-                s.textContent = byTopic ? c.group : ''; add(s, el('i', 'liveSign', 'LIVE'));
+                s.textContent = [byTopic ? c.group : '', others].filter(Boolean).join(', '); add(s, el('i', 'liveSign', 'LIVE'));
               }
             };
             c.paint();
@@ -558,6 +604,7 @@
   }
   function stop() {
     if (translating) translateOff(); asking = false;
+    if (crowd) crowd.idle();
     remember(); now = null; tuning = crtTuning = compare = false; showStats(); plainPicture(); subs(); release(); clearTimeout(hideTimer); clearTimeout(identTimer);
     player.hidden = true; tuningIn(false); keepAwake(false); wide(false);
     if (afterWatching) { var go = afterWatching; afterWatching = null; go(); }
@@ -886,6 +933,7 @@
     b.firstChild.focus();
   }
   function playItem(item, i, fresh) {
+    if (crowd) crowd.idle();
     remember(); release();
     var part = item.parts[i], p = progress(item.id);
     tuning = compare = false;
@@ -1094,6 +1142,7 @@
     if (!heading && was >= 0 && to >= 0 && to !== was) heading = (to < was && !(was === rows.length - 1 && to === 0)) || (was === 0 && to === rows.length - 1) ? -1 : 1;
     remember(); release();
     now = { live: true, channel: channel, rows: rows, tried: tried || 0, asked: performance.now() };
+    if (crowd) crowd.watch(channel.group, channel.name);
     stuck = 0; newPicture();
     basic = compare = false; plainPicture(); video.removeAttribute('crossorigin');
     var mine = now, number = rows.indexOf(channel) + 1;
@@ -1232,6 +1281,8 @@
     b.dataset.key = 'nav/' + b.dataset.go;
     b.onclick = function () { show(b.dataset.go, null, { root: true }); };
   });
+  $('online').onclick = function () { channels().then(function (g) { if (popular(g).length) liveGroup = POPULAR; show('live', null, { root: true }); }); };
+  if (window.Crowd) crowd = window.Crowd.start({ load: load, save: save, changed: function (c) { crowd = c; crowdChanged(); }, busy: function () { return !!now && !video.paused; } });
   show('decades', null, { root: true });
   appReady = performance.now();
   var on = main.querySelector('.dial .on'); if (on) on.focus({ preventScroll: true });

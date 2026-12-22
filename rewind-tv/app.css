@@ -405,3 +405,21 @@ body.modern #player.standing #spinner::before{border-color:rgba(33,24,12,.22);bo
   #player.standing #spinner,body.modern #player.standing #spinner{left:71vw;bottom:auto;top:52vh}
 }
 #player.standing:not(.quiet) #spinner,body.modern #player.standing:not(.quiet) #spinner{visibility:hidden}
+
+/* ---------- Who else is watching ---------- */
+.brand{display:flex;align-items:center;gap:16px;min-width:0}
+#online{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--soft);white-space:nowrap;padding:6px 8px;border-radius:8px;background:none;font-variant-numeric:tabular-nums}
+#online[hidden]{display:none}
+#online::before{content:'';width:8px;height:8px;border-radius:50%;background:#58d066}
+#online:active{color:var(--text)}
+.crowd[hidden]{display:none}
+.shelf.crowd{contain-intrinsic-size:1px 160px}
+.crowd .strip{gap:12px;padding:8px var(--pad)}
+.tile{flex:none;width:216px;min-height:104px;padding:14px 16px;border-radius:10px;background:var(--raised);color:var(--text);text-align:left;display:flex;flex-direction:column}
+body.modern .tile{background:var(--m-surface)}
+.tile b{font-size:17px;font-weight:650;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{color:var(--soft);font-size:14px;margin-top:2px}
+.tile i{font-style:normal;font-size:14px;color:var(--soft);margin-top:auto;padding-top:12px}
+.tile i.hot{color:var(--glass);font-weight:600}
+.tile:active{background:#2a2723}
+@media (max-width:420px){.tile{width:180px}}
