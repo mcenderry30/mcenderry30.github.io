@@ -372,7 +372,11 @@
   }
   function stateOf(c) { return c.web ? 'web' : state[c.name + '|' + c.group]; }
   function setState(c, v) { state[c.name + '|' + c.group] = v; }
-  function openWeb(c) { if (Box && Box.web) Box.web(c.web); else window.open(c.web); }
+  /* Channels that only stream on their own site play in that site's player, inside the app where possible. */
+  function openWeb(c) {
+    if (Box && Box.site) Box.site(c.web, c.name.replace(/ \(.*\)$/, ''), /\(live on eVOD/.test(c.name));
+    else if (Box && Box.web) Box.web(c.web); else window.open(c.web);
+  }
   views.countries = function (arg, t) {
     var field = el('div', 'field'), input = el('input'), grid = el('div', 'lands');
     input.type = 'search'; input.placeholder = 'Find a country, or pick one below'; input.setAttribute('aria-label', 'Find a country'); input.dataset.key = 'findland';
@@ -456,7 +460,7 @@
             c.paint = function () {
               var v = stateOf(c);
               r.className = 'row ' + (v || '');
-              s.textContent = (byTopic ? c.group + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (c.site ? 'opens website' : 'opens YouTube') : 'checking');
+              s.textContent = (byTopic ? c.group + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (Box && Box.site ? (c.site ? 'official player' : 'YouTube player') : c.site ? 'opens website' : 'opens YouTube') : 'checking');
               s.textContent = s.textContent[0].toUpperCase() + s.textContent.slice(1);
               if (v === 'up') {                      // a lit LIVE sign at the end of the row, in both looks
                 s.textContent = byTopic ? c.group : ''; add(s, el('i', 'liveSign', 'LIVE'));
@@ -473,7 +477,7 @@
         function sum() {
           var up = rows.filter(function (c) { return stateOf(c) === 'up'; }).length, down = rows.filter(function (c) { return stateOf(c) === 'down'; }).length;
           tally.textContent = '';
-          add(tally, el('span', '', !rows.length ? 'No channel matches that.' : rows.every(function (c) { return c.site; }) ? 'No open stream here, so these open the broadcasters\' own pages' : rows.length + (rows.length === 1 ? ' channel' : ' channels') + (up ? ', ' + up + ' found on air' : '')));
+          add(tally, el('span', '', !rows.length ? 'No channel matches that.' : rows.every(function (c) { return c.site; }) ? 'No open stream here, so these play on the broadcasters\' own sites' : rows.length + (rows.length === 1 ? ' channel' : ' channels') + (up ? ', ' + up + ' found on air' : '')));
           if (down) add(tally, button('plain', (showDown ? 'Hide ' : 'Show ') + down + ' off air', function () { showDown = !showDown; list.classList.toggle('hideDown', !showDown); sum(); }));
         }
         function work() {
