@@ -24,7 +24,7 @@
   <filter id="sharp2" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 -.7 0 -.7 3.8 -.7 0 -.7 0"/></filter>
 </svg>
 <div id="preview" role="note"><span>Web preview of an Android app. Some channels, translation and the small window only work in the app.</span>
-  <a href="Rewind-TV-2.1.apk" download>Get the Android app (11 MB)</a><a href="../">Leigh's portfolio</a><button type="button" aria-label="Hide this note" onclick="this.parentNode.remove()">×</button></div>
+  <a href="Rewind-TV-2.2.apk" download>Get the Android app (11 MB)</a><a href="../">Leigh's portfolio</a><button type="button" aria-label="Hide this note" onclick="this.parentNode.remove()">×</button></div>
 <div id="browse">
   <header>
     <div class="mark" aria-label="Rewind TV">Rewind<i class="rw" aria-hidden="true"><b></b><b></b></i>TV</div>
@@ -45,6 +45,40 @@
   <div id="lines"></div>
   <pre id="stats" hidden></pre>
   <div id="subs" hidden></div>
+  <div id="standby" hidden aria-hidden="true">
+    <svg viewBox="0 0 520 400" fill="none" stroke="#21180c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="258" cy="376" rx="205" ry="15" fill="#d98a18" stroke="none"/>
+      <!-- tape spilling out behind -->
+      <path d="M92 344C20 330 30 262 92 268s70 74 8 80M100 348c60 22 90-30 60-58" stroke="#4a2b1a" stroke-width="11"/>
+      <!-- aerial: one straight, one bent -->
+      <path d="M236 92 188 22"/><circle cx="186" cy="19" r="8" fill="#d8321f"/>
+      <path d="M284 92 318 48 362 62"/><circle cx="367" cy="64" r="8" fill="#d8321f"/>
+      <path class="sb-spark" d="M392 44l14-12M398 66l20 2M388 86l13 12" stroke="#d8321f"/>
+      <!-- legs and boots -->
+      <path d="M204 292 192 344M318 292l14 52" stroke-width="13"/>
+      <path d="M160 372c-2-24 16-32 44-30l4 30zM364 372c2-24-16-32-44-30l-4 30z" fill="#d8321f"/>
+      <!-- set -->
+      <path d="M142 116q0-26 26-26h184q26 0 26 26v154q0 26-26 26H168q-26 0-26-26z" fill="#1f7f7a"/>
+      <path d="M164 134q0-20 20-20h112q20 0 20 20v116q0 20-20 20H184q-20 0-20-20z" fill="#f8f0dc"/>
+      <circle cx="347" cy="140" r="14" fill="#f8f0dc"/><path d="M347 140l7-9"/>
+      <circle cx="347" cy="182" r="14" fill="#f8f0dc"/><path d="M347 182l-9-6"/>
+      <path d="M336 220h22M336 236h22M336 252h22" stroke-width="5"/>
+      <!-- face -->
+      <g class="sb-eyes"><ellipse cx="212" cy="172" rx="9" ry="13" fill="#21180c" stroke="none"/><ellipse cx="268" cy="172" rx="9" ry="13" fill="#21180c" stroke="none"/></g>
+      <path d="M194 146l26-9M286 146l-26-9"/>
+      <path d="M208 228q8-13 16 0t16 0 16 0 16 0"/>
+      <!-- tape wrapped round the front -->
+      <path d="M140 280c70-34 150 26 240-14" stroke="#4a2b1a" stroke-width="13"/>
+      <!-- left arm on hip, right arm holding up its own plug -->
+      <path d="M142 206c-50 2-52 46-10 50"/>
+      <g class="sb-plug"><path d="M378 206c36 6 56-12 62-46"/>
+        <path d="M424 116h36v24q0 18-18 18t-18-18z" fill="#f8f0dc"/><path d="M434 114V96M450 114V96"/>
+        <path d="M442 160c52 30 48 120 8 150s-70 44-94 40" stroke-width="6"/></g>
+      <!-- cassette on the floor -->
+      <path d="M52 330h92v44H52z" fill="#37332f"/><circle cx="78" cy="352" r="8" fill="#f8f0dc" stroke="none"/><circle cx="118" cy="352" r="8" fill="#f8f0dc" stroke="none"/>
+    </svg>
+    <p><b>Technical difficulties</b><span>Please stand by</span></p>
+  </div>
   <div id="tap"></div>
   <div id="spinner" hidden>Tuning in</div>
   <div id="track" hidden></div>

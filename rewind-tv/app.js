@@ -521,7 +521,13 @@
     }, wait);
   }
   var snowing = 0, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* The stand-by card: up when a channel takes too long to start or refill, and behind any "not coming through" message.
+     It waits a moment first, so ordinary channel changes never flash it. */
+  var standTimer = 0, STAND_AFTER = 2500;
+  function standBy(on) { clearTimeout(standTimer); standTimer = 0; $('standby').hidden = !on; player.classList.toggle('standing', !!on); }
   function tuningIn(on) {
+    if (!on) standBy(false);
+    else if (!standTimer && $('standby').hidden) standTimer = setTimeout(function () { standTimer = 0; if (now && !player.hidden && !$('spinner').hidden && !(video.paused && now.shown)) standBy(true); }, STAND_AFTER);
     $('spinner').hidden = !on;
     // Snow only when there is no picture yet; while buffering, the last frame stays visible.
     var show = on && video.readyState < 2 && classic;            // the modern look shows a plain loading ring instead
@@ -535,7 +541,7 @@
   }
   function openPlayer() { if (now && !now.asked) now.asked = performance.now(); setTimeout(showStats, 0);
     if (player.hidden) { wide(true); before = document.activeElement; player.classList.add('on'); setTimeout(function () { player.classList.remove('on'); }, 500); }
-    player.hidden = false; $('trouble').hidden = true; tuningIn(true);
+    player.hidden = false; $('trouble').hidden = true; standBy(false); tuningIn(true);
     keepAwake(true); quiet(false);
   }
   function release() {
@@ -870,7 +876,7 @@
   }
   function forget(id) { watching = watching.filter(function (w) { return w.id !== id; }); save('watching', watching); }
   function trouble(text, actions) {
-    tuningIn(false); $('trouble').hidden = false; $('troubleText').textContent = text;
+    tuningIn(false); standBy(true); $('trouble').hidden = false; $('troubleText').textContent = text;
     var b = $('troubleButtons'); b.textContent = ''; quiet(true);
     actions.forEach(function (a, i) { add(b, button(i ? 'plain' : 'solid', a[0], a[1])); });
     b.firstChild.focus();
