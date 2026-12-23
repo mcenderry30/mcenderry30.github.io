@@ -24,7 +24,7 @@
   <filter id="sharp2" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" preserveAlpha="true" edgeMode="duplicate" kernelMatrix="0 -.7 0 -.7 3.8 -.7 0 -.7 0"/></filter>
 </svg>
 <div id="preview" role="note"><span>Web preview of an Android app. Some channels, translation and the small window only work in the app.</span>
-  <a href="Rewind-TV-2.9.apk" download>Get the Android app (11 MB)</a><a href="../">Leigh's portfolio</a><button type="button" aria-label="Hide this note" onclick="this.parentNode.remove()">×</button></div>
+  <a href="Rewind-TV-3.0.apk" download>Get the Android app (11 MB)</a><a href="../">Leigh's portfolio</a><button type="button" aria-label="Hide this note" onclick="this.parentNode.remove()">×</button></div>
 <div id="browse">
   <header>
     <div class="brand"><div class="mark" aria-label="Rewind TV">Rewind<i class="rw" aria-hidden="true"><b></b><b></b></i>TV</div><button id="online" data-key="online" hidden></button></div>
@@ -43,7 +43,7 @@
   <canvas id="picture" hidden></canvas>
   <canvas id="snow" width="200" height="112" hidden></canvas>
   <div id="lines"></div>
-  <pre id="stats" hidden></pre>
+  <div id="stats" hidden></div>
   <div id="subs" hidden></div>
   <div id="standby" hidden aria-hidden="true">
     <svg viewBox="0 0 520 400" fill="none" stroke="#21180c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
@@ -85,7 +85,7 @@
   <div id="ident" hidden></div>
   <div id="osd" hidden></div>
   <div id="controls">
-    <div class="now"><strong id="nowTitle"></strong><span id="nowPart"></span></div>
+    <div class="now"><strong id="nowTitle"></strong><span id="nowPart"></span><div id="signal" class="signal" hidden></div></div>
     <div id="seekRow"><span id="timeNow">0:00</span>
       <button id="seek" aria-label="Position. Left and right to move"><i id="seekFill"></i></button>
       <span id="timeAll">0:00</span></div>

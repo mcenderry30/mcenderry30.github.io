@@ -605,7 +605,7 @@
   function stop() {
     if (translating) translateOff(); asking = false;
     if (crowd) crowd.idle();
-    remember(); now = null; tuning = crtTuning = compare = false; showStats(); plainPicture(); subs(); release(); clearTimeout(hideTimer); clearTimeout(identTimer);
+    remember(); now = null; tuning = crtTuning = rating = compare = false; showStats(); plainPicture(); subs(); release(); clearTimeout(hideTimer); clearTimeout(identTimer);
     player.hidden = true; tuningIn(false); keepAwake(false); wide(false);
     if (afterWatching) { var go = afterWatching; afterWatching = null; go(); }
     var here = stack[stack.length - 1];
@@ -665,6 +665,18 @@
     };
     if (!now) return;
     if (now.live) $('nowPart').textContent = asking ? 'English subtitles for live TV, made on this device. It needs one download, so use Wi-Fi.' : now.channel.group;
+    if (tuning && rating) {
+      var has = screenRates(), can = C.rates(has).filter(function (r) { return r.real; });
+      $('nowPart').textContent = !Box || !Box.rate ? 'A web page can\'t change the refresh rate. The Android app can.' + (hz ? ' This screen is running at about ' + hz + ' Hz.' : '')
+        : (rateNote || (can.length ? 'This screen can do ' + can.map(function (r) { return r.hz; }).join(', ').replace(/, (\d+)$/, ' and $1') + ' Hz.' : 'This screen doesn\'t list its refresh rates.')) + (hz ? ' Running at about ' + hz + ' Hz now.' : '');
+      put('hz0', 'Automatic', !wantHz, function () { setRate(0, 0); });
+      C.rates(has).forEach(function (r) {
+        put('hz' + r.hz, r.hz + ' Hz', !!r.real && wantHz === r.hz, function () { setRate(r.hz, r.real); });
+        if (!r.real) { b.lastChild.classList.add('cannot'); b.lastChild.setAttribute('aria-disabled', 'true'); }
+      });
+      put('hzback', 'Back', 'plain', function () { rating = false; drawButtons(); if (usingKeys) focusPlay(); });
+      return refocus();
+    }
     if (tuning && crtTuning) {
       TV.forEach(function (e) {
         knob('tv' + e[0], e[1], tvLevels[e[0]], function () { tvLevels[e[0]] = (tvLevels[e[0]] + 1) % 4; save('crtLevels', tvLevels); drawButtons(); paintFrame(); }, TV_LEVEL);
@@ -679,10 +691,10 @@
       if ((smooth || upscale || tvOn) && !basic) put('compare', 'Compare', compare, function () { compare = !compare; tunePicture(); });
       put('look', 'Size: ' + F.NAMES[sizing], 'plain', look);
       put('trim', 'Trim edges', trim, function () { trim = !trim; save('trim', trim); newPicture(); fit(); drawButtons(); });
-      put('stats', 'Stream stats', statsOn, function () { statsOn = !statsOn; save('stats', statsOn); showStats(); drawButtons(); });
+      put('rate', 'Refresh rate: ' + (wantHz ? wantHz + ' Hz' : 'automatic'), 'plain', function () { rating = true; rateNote = ''; drawButtons(); measureHz(); if (usingKeys) focusPlay(); });
       put('crt', 'CRT display effect', tvOn, crt);
       if (tvOn) put('tvset', 'CRT settings', 'plain', function () { crtTuning = true; drawButtons(); if (usingKeys) focusPlay(); });
-      put('done', 'Done', 'plain', function () { tuning = false; crtTuning = false; compare = false; drawButtons(); paintFrame(); if (usingKeys) focusPlay(); });
+      put('done', 'Done', 'plain', function () { tuning = crtTuning = rating = compare = false; drawButtons(); paintFrame(); if (usingKeys) focusPlay(); });
       return refocus();
     }
     if (now.live) {
@@ -706,6 +718,7 @@
       if (now.i < now.item.parts.length - 1) put('next', 'Next video', 'plain', function () { playItem(now.item, now.i + 1, true); });
       if (now.hasSubs) put('subs', 'Subtitles', !!now.subs, function () { now.subs = !now.subs; save('subs', now.subs); subs(); drawButtons(); });
     }
+    put('stats', 'Stats and signal', statsOn, function () { statsOn = !statsOn; save('stats', statsOn); showStats(); drawButtons(); });
     put('picture', 'Picture', 'plain', function () { tuning = true; drawButtons(); if (usingKeys) focusPlay(); });
     if (Box && Box.canPip && Box.canPip()) put('pip', 'Small window', 'plain', function () { Box.pip(); });
     put('sleep', sleepAt ? 'Sleep in ' + Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + ' min' : 'Sleep timer', !!sleepAt, sleepNext);
@@ -844,26 +857,79 @@
   }
   function tvLite(on) { player.classList.toggle('crtLite', on); }
 
+  /* ---------- Screen refresh rate: only rates the screen itself offers can be chosen ---------- */
+  var rating = false, wantHz = load('hz', 0) || 0, hz = 0, rateNote = '', measuring = false, hzTimer = 0;
+  function screenRates() { try { return Box && Box.rates ? JSON.parse(Box.rates()) : []; } catch (e) { return []; } }
+  function setRate(n, real) {
+    if (n && !real) { rateNote = Box && Box.rate ? 'This screen has no ' + n + ' Hz setting.' : ''; return drawButtons(); }
+    wantHz = n; rateNote = ''; save('hz', n); if (Box && Box.rate) Box.rate(real);
+    hz = 0; drawButtons(); clearTimeout(hzTimer); hzTimer = setTimeout(measureHz, 900);
+  }
+  function measureHz() {                                        // what the screen is really doing: time 40 screen refreshes
+    if (measuring || document.hidden) return; measuring = true;
+    var gaps = [], last = 0, give = setTimeout(function () { measuring = false; gaps = null; }, 3000);
+    requestAnimationFrame(function tick(t) {
+      if (!gaps) return;
+      if (last) gaps.push(t - last); last = t;
+      if (gaps.length < 40) return requestAnimationFrame(tick);
+      clearTimeout(give); measuring = false; gaps.sort(function (a, b) { return a - b; });
+      var g = gaps.slice(10, 30).reduce(function (a, b) { return a + b; }, 0) / 20, was = hz; hz = g > 0 ? Math.round(1000 / g) : 0;
+      if (rating && now && hz !== was) drawButtons();
+    });
+  }
+  (function () {                                                // put the saved choice back, unless this screen lacks it
+    var r = wantHz && C.rates(screenRates()).filter(function (x) { return x.hz === wantHz && x.real; })[0];
+    if (r) Box.rate(r.real);
+  })();
   /* ---------- Stream stats: what the player is doing, for spotting slow channels ---------- */
   var statsOn = load('stats', false) === true, statsTimer = 0, appReady = 0;
   function showStats() {
-    clearInterval(statsTimer); $('stats').hidden = !(statsOn && now);
-    if (statsOn && now) { writeStats(); statsTimer = setInterval(writeStats, 1000); }
+    clearInterval(statsTimer); $('stats').hidden = !(statsOn && now); $('signal').hidden = !now;
+    if (now) { writeStats(); statsTimer = setInterval(writeStats, 1000); }
+  }
+  var hzAt = 0, level = -1, levelOf = null;                               // the meter, eased so it does not jump about
+  function readSignal() {
+    var b = video.buffered, toEnd = b.length && video.duration && isFinite(video.duration) && b.end(b.length - 1) > video.duration - 1;
+    var lv = hls && hls.levels && hls.levels[hls.currentLevel], t = performance.now();
+    var n = C.signal({ shown: now.shown, waiting: !$('spinner').hidden, need: now.rate || (lv && lv.bitrate) || 0, speed: hls ? hls.bandwidthEstimate : 0,
+      idle: now.live && now.gotAt ? (t - now.gotAt) / 1000 : 0, ahead: toEnd ? 99 : ahead(), enough: now.live ? 10 : 20, stalls: (now.dips || []).filter(function (x) { return t - x < 60000; }).length });
+    level = levelOf !== now || level < 0 || !n || n < 20 ? n : Math.round(level + (n - level) * 0.35); levelOf = now;
+    return level;
+  }
+  function meter(box, n) {                                      // five bars, lit from the left
+    var w = C.signalWords(n);
+    if (!box.firstChild) { var m = el('span', 'bars'); for (var i = 0; i < 5; i++) add(m, el('i')); add(box, m, el('b')); }
+    box.firstChild.className = 'bars n' + w.bars;
+    for (var k = 0; k < 5; k++) box.firstChild.children[k].className = k < w.bars ? 'lit' : '';
+    box.lastChild.textContent = w.name; box.setAttribute('aria-label', 'Signal: ' + w.name);
+    return w;
   }
   function writeStats() {
-    if (!now || player.hidden) return showStats();
+    if (!now || player.hidden) { clearInterval(statsTimer); $('stats').hidden = true; return; }
+    var n = readSignal(), sig = $('signal');
+    meter(sig, n);
+    sig.setAttribute('role', 'img');
+    if (!statsOn) return;
     var L = [], lv = hls && hls.levels && hls.levels[hls.currentLevel], q = video.getVideoPlaybackQuality && video.getVideoPlaybackQuality();
     var mb = function (b) { return (b / 1e6).toFixed(b < 1e7 ? 2 : 1) + ' Mbps'; };
-    L.push('Picture after  ' + (now.shown ? (now.shown / 1000).toFixed(2) + ' s' : 'waiting'));
-    L.push('Size           ' + (video.videoWidth ? video.videoWidth + ' × ' + video.videoHeight : '–') + (lv && lv.videoCodec ? '  ' + lv.videoCodec.split('.')[0] : ''));
-    if (lv) L.push('Stream         ' + mb(lv.bitrate) + '  (' + (hls.autoLevelEnabled ? 'auto, ' : '') + (hls.currentLevel + 1) + ' of ' + hls.levels.length + ')');
-    if (hls && hls.bandwidthEstimate) L.push('Connection     ' + mb(hls.bandwidthEstimate));
-    L.push('Buffered       ' + ahead().toFixed(1) + ' s');
-    L.push('Stalls         ' + (now.stalls || 0));
-    if (q) L.push('Dropped frames ' + q.droppedVideoFrames + ' of ' + q.totalVideoFrames);
-    if (performance.memory) L.push('Memory         ' + Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB');
-    if (appReady) L.push('App ready in   ' + (appReady / 1000).toFixed(2) + ' s');
-    $('stats').textContent = L.join('\n');
+    var need = (lv && lv.bitrate) || now.rate;
+    L.push(['Picture', video.videoWidth ? video.videoWidth + ' × ' + video.videoHeight : 'Waiting']);
+    if (lv && hls.levels.length > 1) L.push(['Quality', (hls.currentLevel + 1) + ' of ' + hls.levels.length + (hls.autoLevelEnabled ? ', automatic' : '')]);
+    if (need) L.push(['Stream needs', mb(need)]);
+    if (hls && hls.bandwidthEstimate && now.shown) L.push(['Your connection', mb(hls.bandwidthEstimate)]);
+    L.push(['Stored ahead', ahead().toFixed(1) + ' s']);
+    L.push(['Interruptions', String(now.stalls || 0)]);
+    if (q && q.totalVideoFrames) L.push(['Dropped frames', q.droppedVideoFrames + ' of ' + q.totalVideoFrames]);
+    L.push(['Started in', now.shown ? (now.shown / 1000).toFixed(1) + ' s' : 'Waiting']);
+    if (Date.now() - hzAt > 5000) { hzAt = Date.now(); measureHz(); }
+    if (hz) L.push(['Screen refresh', hz + ' Hz']);
+    if (performance.memory) L.push(['App memory', Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB']);
+    var box = $('stats'), top = box.firstChild, table = box.lastChild;
+    if (!top) { top = el('div', 'meter'); table = el('dl'); add(box, el('div', 'meter'), table); top = box.firstChild; }
+    if (!top.firstChild) { add(top, el('div', 'signal')); add(top, el('em')); }
+    meter(top.firstChild, n); top.lastChild.textContent = n + '%';
+    table.textContent = '';
+    L.forEach(function (r) { add(table, el('dt', '', r[0]), el('dd', '', r[1])); });
   }
   var loop = 0, drawn = 0, since = 0, sinceFrames = 0;
   function tunePicture() { basic = false; drawButtons(); paintFrame(); run(); }
@@ -1021,7 +1087,7 @@
   video.addEventListener('pause', function () { if (now && !player.hidden && !video.ended && video.readyState > 1) osd('PAUSE \u275a\u275a', true); });
   var seekFrom = 0; video.addEventListener('seeking', function () { if (now && !now.live && Math.abs(video.currentTime - seekFrom) > 3) osd(video.currentTime < seekFrom ? '\u25c0\u25c0 REW' : 'FF \u25b6\u25b6', true); });
   video.addEventListener('timeupdate', function () { if (!video.seeking) seekFrom = video.currentTime; });
-  video.onwaiting = function () { if (!now) return; if (now.shown && video.currentTime > 1) now.stalls = (now.stalls || 0) + 1; tuningIn(true); if (video.currentTime > 1 && !video.seeking) ranDry(); };
+  video.onwaiting = function () { if (!now) return; if (now.shown && video.currentTime > 1) { now.stalls = (now.stalls || 0) + 1; (now.dips = now.dips || []).push(performance.now()); } tuningIn(true); if (video.currentTime > 1 && !video.seeking) ranDry(); };
 
   /* ---------- Keeping the picture moving ---------- */
   var stuck = 0, lastAt = 0, dry = [], holding = 0;
@@ -1163,7 +1229,10 @@
         fragLoadingTimeOut: 20000, fragLoadingMaxRetry: 6, fragLoadingRetryDelay: 500,
         pLoader: QuickLoader || undefined
       });
-      hls.on(Hls.Events.FRAG_BUFFERED, function () { if (mine === now && hls && hls.bandwidthEstimate > 1e5) speed = Math.round(hls.bandwidthEstimate); });
+      hls.on(Hls.Events.FRAG_BUFFERED, function (e, d) {
+        var f = d && d.frag, got = d && d.stats && d.stats.total || d && d.stats && d.stats.loaded;       // what the channel really uses, eased
+        if (mine === now && f && f.type === 'main' && got && f.duration > 0.5) { var r = got * 8 / f.duration; mine.gotAt = performance.now(); mine.rate = mine.rate ? mine.rate * 0.7 + r * 0.3 : r; }
+        if (mine === now && hls && hls.bandwidthEstimate > 1e5) speed = Math.round(hls.bandwidthEstimate); });
       hls.on(Hls.Events.MANIFEST_PARSED, function () { video.play().catch(function () {}); });
       hls.on(Hls.Events.ERROR, function (e, d) {
         if (!d.fatal || mine !== now) return;

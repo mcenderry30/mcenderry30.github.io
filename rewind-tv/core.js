@@ -182,7 +182,31 @@
     var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60, two = function (n) { return (n < 10 ? '0' : '') + n; };
     return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x);
   }
-  var api = { ARCHIVE: ARCHIVE, CHANNEL_LIST: CHANNEL_LIST, buildGuide: buildGuide, DECADES: DECADES, shelvesFor: shelvesFor, shelfQuery: shelfQuery, searchUrl: searchUrl,
+  /* Signal strength for internet TV, 0 to 100: how much faster the stream arrives than it plays, how much is stored up,
+     and how often it ran dry in the last minute. o: { shown, waiting, need, speed (bits a second), ahead, enough (seconds), stalls } */
+  var SIGNAL = [[80, 'Excellent', 5], [60, 'Good', 4], [40, 'Fair', 3], [20, 'Weak', 2], [1, 'Very weak', 1], [0, 'No signal', 0]];
+  function signal(o) {
+    if (!o.shown) return 0;
+    var store = Math.max(0, Math.min(1, o.ahead / (o.enough || 12))), pace = o.need && o.speed ? Math.max(0, Math.min(1, (o.speed / o.need - 0.7) / 1.8)) : store;
+    var s = 100 * (0.5 * pace + 0.5 * store) - 18 * (o.stalls || 0);
+    if (o.idle > 10) s = Math.min(s, 55 - 3 * (o.idle - 10));       // live, yet nothing has arrived for a while: it is only playing what was stored
+    if (o.waiting) s = Math.min(s, 15);
+    return Math.round(Math.max(1, Math.min(100, s)));
+  }
+  function signalWords(n) { var r = SIGNAL.filter(function (x) { return n >= x[0]; })[0]; return { name: r[1], bars: r[2] }; }
+  /* Refresh rates offered, matched to what the screen really has: 59.94 counts as 60, 240 as 244. */
+  var RATES = [50, 60, 70, 120, 244];
+  function rates(has) {
+    var left = has.slice(), list = RATES.map(function (r) {
+      var i = -1, room = r === 244 ? 5 : 1;
+      left.forEach(function (h, k) { if (Math.abs(h - r) <= room && (i < 0 || Math.abs(h - r) < Math.abs(left[i] - r))) i = k; });
+      var real = i < 0 ? 0 : left[i]; if (real) left = left.filter(function (h) { return Math.abs(h - r) > room; });
+      return { hz: r, real: real };
+    });
+    left.forEach(function (h) { var n = Math.round(h); if (h >= 48 && !list.some(function (x) { return x.hz === n; })) list.push({ hz: n, real: h }); });
+    return list.sort(function (a, b) { return a.hz - b.hz; });
+  }
+  var api = { rates: rates, signal: signal, signalWords: signalWords, ARCHIVE: ARCHIVE, CHANNEL_LIST: CHANNEL_LIST, buildGuide: buildGuide, DECADES: DECADES, shelvesFor: shelvesFor, shelfQuery: shelfQuery, searchUrl: searchUrl,
     userQuery: userQuery, parseSearch: parseSearch, thumb: thumb, parseItem: parseItem, bestOrder: bestOrder, srtToVtt: srtToVtt, playableChannel: playableChannel, finds: finds, flag: flag, LANDS_FIRST: LANDS_FIRST, RENAMED: RENAMED, plainText: plainText, clock: clock };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(this);

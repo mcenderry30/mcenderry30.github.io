@@ -215,7 +215,6 @@ main::-webkit-scrollbar,nav::-webkit-scrollbar,.strip::-webkit-scrollbar,.groups
 }
 @media (prefers-reduced-motion:reduce){.vhs .rw b,.vhs #browse::before,#track,.rew{animation:none!important}.vhs #browse::before,#track{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#stats{position:absolute;left:14px;top:14px;margin:0;padding:10px 13px;border-radius:6px;background:rgba(0,0,0,.72);color:#e8e2d6;font:12.5px/1.45 ui-monospace,monospace;white-space:pre;pointer-events:none;z-index:3}
 
 /* ======================================================================================================
    Modern look (the default). Everything below applies only with body.modern, so the classic old-TV look
@@ -423,3 +422,25 @@ body.modern .tile{background:var(--m-surface)}
 .tile i.hot{color:var(--glass);font-weight:600}
 .tile:active{background:#2a2723}
 @media (max-width:420px){.tile{width:180px}}
+
+/* ---------- Signal meter and stats ---------- */
+.now{position:relative}
+.signal{display:inline-flex;align-items:center;gap:9px;font-size:15px;color:var(--text)}
+.signal[hidden],#stats[hidden]{display:none}
+.now .signal{position:absolute;right:0;top:2px}
+.signal b{font-weight:600}
+.now .bars,.bars{display:inline-flex;align-items:flex-end;gap:3px;height:20px;color:#58d066}
+.bars i{width:5px;border-radius:1.5px;background:rgba(255,255,255,.24)}
+.bars i:nth-child(1){height:6px}.bars i:nth-child(2){height:9px}.bars i:nth-child(3){height:13px}.bars i:nth-child(4){height:16px}.bars i:nth-child(5){height:20px}
+.bars i.lit{background:#58d066}
+.bars.n3 i.lit{background:var(--glass)}.bars.n2 i.lit,.bars.n1 i.lit{background:#ff5a47}
+#stats{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));width:290px;max-width:calc(100vw - 36px);padding:14px 16px;border-radius:12px;background:rgba(12,11,10,.84);color:var(--text);font-size:14px;line-height:1.55;pointer-events:none;z-index:3}
+.vhs #stats{top:68px}
+.meter{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;margin-bottom:9px;border-bottom:1px solid rgba(255,255,255,.13)}
+.meter .signal{font-size:17px}.meter em{font-style:normal;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+#stats dl{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin:0}
+#stats dt{color:#b9b3a8}#stats dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pip #stats{display:none!important}
+@media (max-width:420px){.now strong{padding-right:118px}}
+@media (max-height:460px){#stats{font-size:12.5px;line-height:1.35;padding:9px 12px;top:8px;width:430px}#stats dl{grid-template-columns:auto 1fr auto 1fr}#stats dt:nth-of-type(even){padding-left:14px}.meter{padding-bottom:6px;margin-bottom:5px}.vhs #stats{top:8px}}
+.buttons button.cannot{opacity:.42}.buttons button.cannot:focus{opacity:.8}
