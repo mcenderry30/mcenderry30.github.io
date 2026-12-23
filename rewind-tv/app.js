@@ -578,8 +578,28 @@
   var noisy = false, early = false;
   function standBy(on, dead) {
     clearTimeout(standTimer); standTimer = 0; noisy = !!on && !!now && !!now.live && (!now.shown || !!dead);
-    $('standby').hidden = !on || noisy; player.classList.toggle('standing', !!on && !noisy); player.classList.toggle('noise', noisy); snow();
+    $('standby').hidden = !on || noisy; player.classList.toggle('standing', !!on && !noisy); player.classList.toggle('noise', noisy); snow(); hiss();
   }
+  /* The "shhhh" that goes with the white noise: made here, kept well below programme level, faded in and out. */
+  var hissOn = load('hiss', true) !== false, air = null, airGain = null, airOff = 0;
+  function hiss() {
+    var on = noisy && hissOn && !document.hidden && !player.hidden, A = window.AudioContext || window.webkitAudioContext;
+    clearTimeout(airOff);
+    if (on && !air && A) try {
+      air = new A();
+      var n = air.sampleRate * 3, b = air.createBuffer(1, n, air.sampleRate), d = b.getChannelData(0), src = air.createBufferSource(), low = air.createBiquadFilter(), high = air.createBiquadFilter();
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      low.type = 'lowpass'; low.frequency.value = 7000; high.type = 'highpass'; high.frequency.value = 350;
+      airGain = air.createGain(); airGain.gain.value = 0;
+      src.buffer = b; src.loop = true; src.connect(high); high.connect(low); low.connect(airGain); airGain.connect(air.destination); src.start();
+    } catch (e) { air = null; }
+    if (!air) return;
+    if (on && air.state !== 'running') { var p = air.resume(); if (p && p.catch) p.catch(function () {}); }
+    airGain.gain.cancelScheduledValues(air.currentTime); airGain.gain.setTargetAtTime(on ? 0.08 : 0, air.currentTime, on ? 0.12 : 0.04);
+    if (!on) airOff = setTimeout(function () { air.suspend(); }, 400);
+  }
+  function hissSwitch() { hissOn = !hissOn; save('hiss', hissOn); hiss(); }
+  document.addEventListener('visibilitychange', hiss);
   function snow() {
     var show = noisy || early; $('snow').hidden = !show; $('track').hidden = !early || noisy || !tape;
     clearInterval(snowing); snowing = 0;
@@ -703,6 +723,7 @@
       put('look', 'Size: ' + F.NAMES[sizing], 'plain', look);
       put('trim', 'Trim edges', trim, function () { trim = !trim; save('trim', trim); newPicture(); fit(); drawButtons(); });
       put('rate', 'Refresh rate: ' + (wantHz ? wantHz + ' Hz' : 'automatic'), 'plain', function () { rating = true; rateNote = ''; drawButtons(); measureHz(); if (usingKeys) focusPlay(); });
+      if (now.live) put('hiss', 'Static sound', hissOn, function () { hissSwitch(); drawButtons(); });
       put('crt', 'CRT display effect', tvOn, crt);
       if (tvOn) put('tvset', 'CRT settings', 'plain', function () { crtTuning = true; drawButtons(); if (usingKeys) focusPlay(); });
       put('done', 'Done', 'plain', function () { tuning = crtTuning = rating = compare = false; drawButtons(); paintFrame(); if (usingKeys) focusPlay(); });
@@ -1007,6 +1028,11 @@
     tuningIn(false); standBy(true, true); $('trouble').hidden = false; $('troubleText').textContent = text;
     var b = $('troubleButtons'); b.textContent = ''; quiet(true);
     actions.forEach(function (a, i) { add(b, button(i ? 'plain' : 'solid', a[0], a[1])); });
+    if (noisy) {
+      var h = button('plain', '', function () { hissSwitch(); label(); }), label = function () { h.textContent = hissOn ? 'Static sound off' : 'Static sound on'; };
+      label(); add(b, h);
+    }
+    keepAwake(false);                                           // nothing to watch, so the screen may sleep, which also ends the hiss
     b.firstChild.focus();
   }
   function playItem(item, i, fresh) {
@@ -1355,7 +1381,7 @@
   function withKeys(on) { usingKeys = on; document.body.classList.toggle('keys', on); }
   withKeys(!(window.matchMedia && matchMedia('(any-pointer: coarse)').matches));     // no touchscreen: assume a remote
   window.dialbackKey = function (k) { key({ key: k, preventDefault: function () {} }); };
-  window.dialbackPause = function () { if (now) { remember(); video.pause(); } };
+  window.dialbackPause = function () { if (air) { airGain.gain.value = 0; air.suspend(); } if (now) { remember(); video.pause(); } };
 
   document.querySelectorAll('nav button').forEach(function (b) {
     b.dataset.key = 'nav/' + b.dataset.go;
