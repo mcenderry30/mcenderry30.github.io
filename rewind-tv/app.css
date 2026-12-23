@@ -351,7 +351,7 @@ body.modern #ident{left:max(var(--pad),env(safe-area-inset-left));right:auto;top
 body.modern #spinner{font:600 15px/1 Instrument,sans-serif;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:14px;text-shadow:0 1px 6px #000}
 body.modern #spinner::before{content:'';width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--text);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-body.modern #snow,body.modern #track,body.modern #osd{display:none!important}
+body.modern #player:not(.noise) #snow,body.modern #track,body.modern #osd{display:none!important}
 body.modern #player.on #video,body.modern #player.on #picture{animation:fadein .3s ease-out}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 body.modern #trouble{background:rgba(26,25,23,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:16px;box-shadow:0 30px 80px #000,0 0 0 1px rgba(255,255,255,.08);padding:28px 28px 18px}
@@ -444,3 +444,8 @@ body.modern .tile{background:var(--m-surface)}
 @media (max-width:420px){.now strong{padding-right:118px}}
 @media (max-height:460px){#stats{font-size:12.5px;line-height:1.35;padding:9px 12px;top:8px;width:430px}#stats dl{grid-template-columns:auto 1fr auto 1fr}#stats dt:nth-of-type(even){padding-left:14px}.meter{padding-bottom:6px;margin-bottom:5px}.vhs #stats{top:8px}}
 .buttons button.cannot{opacity:.42}.buttons button.cannot:focus{opacity:.8}
+/* ---------- White noise when a channel won't connect ---------- */
+#player.noise #snow{opacity:1;animation:none}
+#player.noise #spinner{padding:16px 22px;border-radius:12px;background:rgba(12,11,10,.82)}
+.pip #player.noise #spinner{display:none}
+#player.noise #controls{background:linear-gradient(transparent,rgba(0,0,0,.86) 34px)}#player.noise .now span{color:#e4dfd5}
