@@ -449,3 +449,9 @@ body.modern .tile{background:var(--m-surface)}
 #player.noise #spinner{padding:16px 22px;border-radius:12px;background:rgba(12,11,10,.82)}
 .pip #player.noise #spinner{display:none}
 #player.noise #controls{background:linear-gradient(transparent,rgba(0,0,0,.86) 34px)}#player.noise .now span{color:#e4dfd5}
+/* ---------- YouTube's own player, with the channel buttons beside it, never over it ---------- */
+#tube{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--panel,130px));border:0;background:#000;visibility:hidden}
+#player.tube #tube{visibility:visible}
+#player.tube.quiet #tube{height:100%}
+#player.tube #controls,body.modern #player.tube #controls{background:#000;padding-top:14px}
+#player.tube #ident,#player.tube #osd,#player.tube #snow,#player.tube #lines,#player.tube #glow{display:none!important}

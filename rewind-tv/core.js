@@ -206,7 +206,9 @@
     left.forEach(function (h) { var n = Math.round(h); if (h >= 48 && !list.some(function (x) { return x.hz === n; })) list.push({ hz: n, real: h }); });
     return list.sort(function (a, b) { return a.hz - b.hz; });
   }
-  var api = { rates: rates, signal: signal, signalWords: signalWords, ARCHIVE: ARCHIVE, CHANNEL_LIST: CHANNEL_LIST, buildGuide: buildGuide, DECADES: DECADES, shelvesFor: shelvesFor, shelfQuery: shelfQuery, searchUrl: searchUrl,
+  var TUBE_PAGE = 'https://mcenderry30.github.io/rewind-tv/player.html';
+  function tubeId(url) { var m = /youtube\.com\/channel\/(UC[\w-]{22})/.exec(url || ''); return m ? m[1] : ''; }
+  var api = { TUBE_PAGE: TUBE_PAGE, tubeId: tubeId, rates: rates, signal: signal, signalWords: signalWords, ARCHIVE: ARCHIVE, CHANNEL_LIST: CHANNEL_LIST, buildGuide: buildGuide, DECADES: DECADES, shelvesFor: shelvesFor, shelfQuery: shelfQuery, searchUrl: searchUrl,
     userQuery: userQuery, parseSearch: parseSearch, thumb: thumb, parseItem: parseItem, bestOrder: bestOrder, srtToVtt: srtToVtt, playableChannel: playableChannel, finds: finds, flag: flag, LANDS_FIRST: LANDS_FIRST, RENAMED: RENAMED, plainText: plainText, clock: clock };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
 })(this);

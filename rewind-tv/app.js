@@ -238,7 +238,7 @@
       var list = popular(g).slice(0, 15); if (t !== token || !list.length) return;
       var strip = el('div', 'strip');
       list.forEach(function (c) {
-        var b = button('tile', null, function () { before = b; if (c.web) openWeb(c); else playLive(c, list.filter(function (x) { return !x.web; })); });
+        var b = button('tile', null, function () { before = b; if (!here(c)) openWeb(c); else playLive(c, list.filter(here)); });
         b.dataset.key = 'crowd/' + c.group + '/' + c.name;
         add(strip, add(b, el('b', '', c.name.replace(/ \(.*\)$/, '')), el('small', '', c.group), el('i', watchingNow(c) ? 'hot' : '', crowdWords(c))));
       });
@@ -399,6 +399,7 @@
   }
   /* Tries each known address in turn and leaves channel.url on the first one that answers. */
   function check(channel) {
+    if (tube(channel)) return lookup(channel).then(function (d) { return !d.known ? 'tube' : d.live ? 'up' : 'rest'; });
     if (channel.web) return Promise.resolve('web');
     var urls = channel.urls && channel.urls.length ? channel.urls : [channel.url], i = 0;
     function next() {
@@ -412,7 +413,20 @@
     }
     return Promise.resolve(next());
   }
-  function stateOf(c) { return c.web ? 'web' : state[c.name + '|' + c.group]; }
+  /* Channels that stream on YouTube play in YouTube's own embedded player, inside this app's player. */
+  function tube(c) { return !!c.web && !c.site && /^https:\/\/www\.youtube\.com\//.test(c.web) && !!((Box && Box.tube) || C.tubeId(c.web)); }
+  function shownName(c) { return c.name.replace(/ \(YouTube\)$/, ''); }
+  function here(c) { return !c.web || tube(c); }                 // plays in this app's own player
+  var asks = {}, askNo = 0;
+  window.dialbackTube = function (n, d) { var f = asks[n]; delete asks[n]; if (f) f(d); };
+  function lookup(c) {                                          // { known, id, live, start, embed }
+    if (!Box || !Box.tube) return Promise.resolve({ known: false });
+    return new Promise(function (ok) {
+      var n = ++askNo; asks[n] = function (d) { d = d || {}; d.known = typeof d.live === 'boolean'; ok(d); };
+      Box.tube(n, c.web); setTimeout(function () { window.dialbackTube(n, null); }, 45000);
+    });
+  }
+  function stateOf(c) { return !here(c) ? 'web' : state[c.name + '|' + c.group]; }
   function setState(c, v) { state[c.name + '|' + c.group] = v; }
   /* Channels that only stream on their own site play in that site's player, inside the app where possible. */
   function openWeb(c) {
@@ -498,16 +512,16 @@
         draw(); sum();
         function draw() {
           rows.slice(shown, shown + 60).forEach(function (c, k) {
-            var r = button('row', null, function () { if (c.web) openWeb(c); else playLive(c, rows); }), s = el('span');
+            var r = button('row', null, function () { if (!here(c)) openWeb(c); else playLive(c, rows); }), s = el('span');
             r.channel = c; r.dataset.key = 'ch/' + c.group + '/' + c.name;
-            add(list, add(r, el('em', '', shown + k + 1), el('b', '', c.name), s));
+            add(list, add(r, el('em', '', shown + k + 1), el('b', '', shownName(c)), s));
             c.paint = function () {
               var v = stateOf(c);
               r.className = 'row ' + (v || '');
               var others = liveGroup === POPULAR && !words ? crowdWords(c) : watchingNow(c) ? crowdWords(c) : '';
               if (others) others = others[0].toLowerCase() + others.slice(1);
-              s.textContent = (byTopic ? c.group + ', ' : '') + (others ? others + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'web' ? (Box && Box.site ? (c.site ? 'official player' : 'YouTube player') : c.site ? 'opens website' : 'opens YouTube') : 'checking');
-              s.textContent = s.textContent[0].toUpperCase() + s.textContent.slice(1);
+              s.textContent = (byTopic ? c.group + ', ' : '') + (others ? others + ', ' : '') + (v === 'up' ? 'live' : v === 'down' ? 'off air' : v === 'rest' ? 'not live now' : v === 'tube' ? '' : v === 'web' ? (Box && Box.site ? 'official player' : c.site ? 'opens website' : 'opens YouTube') : 'checking');
+              s.textContent = s.textContent.replace(/, $/, ''); s.textContent = s.textContent.charAt(0).toUpperCase() + s.textContent.slice(1);
               if (v === 'up') {                      // a lit LIVE sign at the end of the row, in both looks
                 s.textContent = [byTopic ? c.group : '', others].filter(Boolean).join(', '); add(s, el('i', 'liveSign', 'LIVE'));
               }
@@ -550,7 +564,7 @@
     clearTimeout(hideTimer);
     player.classList.toggle('quiet', on);
     if (on) { if (document.activeElement && $('controls').contains(document.activeElement)) document.activeElement.blur(); }
-    else hideTimer = setTimeout(function () { if (video.paused || !$('trouble').hidden) return; if ($('spinner').hidden) quiet(true); else quiet(false); }, 4500);
+    else hideTimer = setTimeout(function () { if ((video.paused && !(now && now.frame)) || !$('trouble').hidden) return; if ($('spinner').hidden) quiet(true); else quiet(false); }, 4500);
   }
   /* ---------- VHS skin ---------- */
   /* Two looks: the modern one by default, or the classic old-TV set (with optional tape effects). */
@@ -626,7 +640,7 @@
     keepAwake(true); quiet(false);
   }
   function release() {
-    ears.reset(); lines = new T.Lines(); anyLine = false; shownWords = '';
+    closeTube(); ears.reset(); lines = new T.Lines(); anyLine = false; shownWords = '';
     if (speed) { save('speed', speed); speed = 0; }
     dry = []; if (holding) letGo();
     if (hls) { hls.destroy(); hls = null; }
@@ -644,7 +658,7 @@
     else if (before && document.contains(before)) before.focus();
   }
   function playButton(text, cls, fn) { return button(cls || 'plain', text, function () { fn(); quiet(false); }); }
-  function toggle() { if (video.paused) video.play().catch(function () {}); else video.pause(); }
+  function toggle() { if (now && now.frame) return tubeSay('toggle'); if (video.paused) video.play().catch(function () {}); else video.pause(); }
   /* ---------- Screen fit ---------- */
   var F = window.Screen2, touch = window.matchMedia && matchMedia('(any-pointer: coarse)').matches;
   var sizing = load('size', touch ? 'best' : 'original'), trim = load('trim', true), cut = F.NONE, looks = [], peek = null;
@@ -677,7 +691,7 @@
   function newPicture() { cut = F.NONE; looks = []; peek = null; }
   function look() { sizing = F.MODES[(F.MODES.indexOf(sizing) + 1) % F.MODES.length]; save('size', sizing); fit(); drawButtons(); paintFrame(); }
   window.addEventListener('resize', function () { fit(); paintFrame(); });
-  if (window.ResizeObserver) new ResizeObserver(function () { player.style.setProperty('--panel', $('controls').offsetHeight + 'px'); }).observe($('controls'));   // subtitles sit just above the buttons
+  if (window.ResizeObserver) new ResizeObserver(function () { player.style.setProperty('--panel', $('controls').offsetHeight + 'px'); }).observe($('controls'), { box: 'border-box' });   // subtitles sit just above the buttons
   setInterval(glow, 160); setInterval(lookAtEdges, 1000);
 
   function crt() { tvOn = !tvOn; save('crt', tvOn); if (!tvOn) crtTuning = false; tunePicture(); }
@@ -739,7 +753,7 @@
       put('next', 'Next channel', 'solid', function () { zap(1); });
       var last = lastChannel();
       if (last) put('last', 'Last: ' + last.name.slice(0, 18), 'plain', function () { playLive(last, now.rows.some(function (c) { return same(c, last); }) ? now.rows : [last].concat(now.rows)); });
-      if (Box && Box.canTranslate && Box.canTranslate()) put('xlate', percent >= 0 ? 'Getting translator ' + percent + '%' : translating ? 'Translating' : 'Translate', translating || percent >= 0, translateButton);
+      if (!now.tube && Box && Box.canTranslate && Box.canTranslate()) put('xlate', percent >= 0 ? 'Getting translator ' + percent + '%' : translating ? 'Translating' : 'Translate', translating || percent >= 0, translateButton);
       if (translating) put('lang', 'From: ' + T.NAMES[spoken()], 'plain', nextLanguage);
       if (ownSubs()) put('ownsubs', 'Channel subtitles', showOwn, function () { showOwn = !showOwn; pickOwn(); drawButtons(); });
       put('keep', 'Save channel', isMine(now.channel), function () { keepChannel(now.channel); drawButtons(); });
@@ -750,8 +764,8 @@
       if (now.i < now.item.parts.length - 1) put('next', 'Next video', 'plain', function () { playItem(now.item, now.i + 1, true); });
       if (now.hasSubs) put('subs', 'Subtitles', !!now.subs, function () { now.subs = !now.subs; save('subs', now.subs); subs(); drawButtons(); });
     }
-    put('stats', 'Stats and signal', statsOn, function () { statsOn = !statsOn; save('stats', statsOn); showStats(); drawButtons(); });
-    put('picture', 'Picture', 'plain', function () { tuning = true; drawButtons(); if (usingKeys) focusPlay(); });
+    if (!now.tube) put('stats', 'Stats and signal', statsOn, function () { statsOn = !statsOn; save('stats', statsOn); showStats(); drawButtons(); });
+    if (!now.tube) put('picture', 'Picture', 'plain', function () { tuning = true; drawButtons(); if (usingKeys) focusPlay(); });
     if (Box && Box.canPip && Box.canPip()) put('pip', 'Small window', 'plain', function () { Box.pip(); });
     put('sleep', sleepAt ? 'Sleep in ' + Math.max(1, Math.ceil((sleepAt - Date.now()) / 60000)) + ' min' : 'Sleep timer', !!sleepAt, sleepNext);
     put('close', 'Close', 'plain', stop);
@@ -785,7 +799,7 @@
     typed = (typed + d).slice(-4); $('ident').hidden = false; $('ident').textContent = typed; clearTimeout(identTimer); clearTimeout(typedTimer);
     typedTimer = setTimeout(function () {
       var c = now && now.live && now.rows[Number(typed) - 1]; typed = ''; $('ident').hidden = true;
-      if (c && !c.web) playLive(c, now.rows);
+      if (c && here(c)) playLive(c, now.rows);
     }, 1300);
   }
 
@@ -916,8 +930,8 @@
   /* ---------- Stream stats: what the player is doing, for spotting slow channels ---------- */
   var statsOn = load('stats', false) === true, statsTimer = 0, appReady = 0;
   function showStats() {
-    clearInterval(statsTimer); $('stats').hidden = !(statsOn && now); $('signal').hidden = !now;
-    if (now) { writeStats(); statsTimer = setInterval(writeStats, 1000); }
+    clearInterval(statsTimer); $('stats').hidden = !(statsOn && now && !now.tube); $('signal').hidden = !now || !!now.tube;
+    if (now && !now.tube) { writeStats(); statsTimer = setInterval(writeStats, 1000); }
   }
   var hzAt = 0, level = -1, levelOf = null;                               // the meter, eased so it does not jump about
   function readSignal() {
@@ -1244,17 +1258,18 @@
     var was = now && now.live ? now.rows.indexOf(now.channel) : -1, to = rows.indexOf(channel);
     if (!heading && was >= 0 && to >= 0 && to !== was) heading = (to < was && !(was === rows.length - 1 && to === 0)) || (was === 0 && to === rows.length - 1) ? -1 : 1;
     remember(); release();
-    now = { live: true, channel: channel, rows: rows, tried: tried || 0, asked: performance.now() };
+    now = { live: true, tube: tube(channel), channel: channel, rows: rows, tried: tried || 0, asked: performance.now() };
     if (crowd) crowd.watch(channel.group, channel.name);
     stuck = 0; newPicture();
     basic = compare = false; plainPicture(); video.removeAttribute('crossorigin');
     var mine = now, number = rows.indexOf(channel) + 1;
     osd(heading < 0 ? '\u25c0\u25c0 REW' : heading > 0 ? 'FF \u25b6\u25b6' : 'PLAY \u25b6', true); heading = 0;
-    $('nowTitle').textContent = channel.name; $('nowPart').textContent = channel.group;
+    $('nowTitle').textContent = shownName(channel); $('nowPart').textContent = channel.group;
     $('seekRow').style.display = 'none';
-    $('ident').hidden = false; $('ident').textContent = number + '  ' + channel.name;
+    $('ident').hidden = false; $('ident').textContent = number + '  ' + shownName(channel);
     clearTimeout(identTimer); identTimer = setTimeout(function () { $('ident').hidden = true; }, 5000);
     openPlayer(); drawButtons();
+    if (mine.tube) return startTube(mine);
     if (window.Hls && Hls.isSupported()) {
       var rescued = 0;
       hls = new Hls({
@@ -1283,6 +1298,39 @@
       hls.loadSource(channel.url); hls.attachMedia(video);
     } else { video.src = channel.url; video.play().catch(function () {}); }
   }
+  /* ---------- YouTube's embedded player, for channels that stream there ---------- */
+  var frame = null, frameTimer = 0, tubeState = -1, tubeResume = false;
+  function tubeSay(what) { if (frame) frame.contentWindow.postMessage({ rewind: what }, '*'); }
+  function closeTube() { clearTimeout(frameTimer); if (frame) frame.remove(); frame = null; tubeState = -1; tubeResume = false; player.classList.remove('tube'); }
+  function tubePage(c) { stop(); openWeb(c); }                    // some broadcasters don't allow the embedded player: use the full page
+  function startTube(mine) {
+    var c = mine.channel, name = shownName(c);
+    lookup(c).then(function (d) {
+      if (mine !== now) return;
+      if (d.known) { setState(c, d.live ? 'up' : 'rest'); if (c.paint) c.paint(); }
+      if (d.known && !d.live) {
+        var when = d.start * 1000 > Date.now() ? new Date(d.start * 1000) : null;
+        return trouble(name + ' isn\'t live right now.' + (when ? ' Its next broadcast is on ' + when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ' at ' + when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '.' : ''),
+          [['Next channel', function () { zap(1); }], ['Try again', function () { playLive(c, now.rows); }], ['Recent videos', function () { stop(); openWeb({ web: c.web.replace(/\/live$/, '/videos'), name: c.name, group: c.group }); }], ['Close', stop]]);
+      }
+      var id = C.tubeId(c.web);
+      if (d.known ? !d.embed : !id) return tubePage(c);
+      frame = el('iframe'); frame.id = 'tube'; frame.title = name; frame.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+      frame.src = (Box ? C.TUBE_PAGE : 'player.html') + (d.known ? '#v=' + d.id : '#c=' + id);
+      $('tap').parentNode.insertBefore(frame, $('tap').nextSibling); mine.frame = true;
+      frameTimer = setTimeout(function () { if (mine === now) tubePage(c); }, 25000);
+    });
+  }
+  window.addEventListener('message', function (e) {
+    if (!frame || e.source !== frame.contentWindow || !e.data || !now || !now.tube) return;
+    if (e.data.tube === 'ready') {                              // from here on nothing may cover YouTube's player
+      clearTimeout(frameTimer); now.shown = performance.now() - now.asked; tuningIn(false); player.classList.add('tube'); quiet(false);
+    } else if (e.data.tube === 'error') tubePage(now.channel);
+    else if (e.data.tube === 'state') { tubeState = e.data.state; if (tubeState === 1 || tubeState === 2) keepAwake(tubeState === 1); }
+  });
+  /* A tap on the embedded player goes to YouTube, so notice it by the focus moving there, and show the channel buttons too. */
+  window.addEventListener('blur', function () { setTimeout(function () { if (frame && document.activeElement === frame) { frame.blur(); window.focus(); quiet(false); } }, 0); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && tubeResume) { tubeResume = false; tubeSay('play'); } });
   function liveDown() {
     if (!now || !now.live) return;
     var c = now.channel; setState(c, 'down'); if (c.paint) c.paint();
@@ -1298,7 +1346,7 @@
     var r = now.rows, i = r.indexOf(now.channel);
     for (var n = 0; n < r.length; n++) {                          // skip channels already known to be off air
       i = (i + step + r.length) % r.length;
-      if (!r[i].web && stateOf(r[i]) !== 'down') break;
+      if (here(r[i]) && stateOf(r[i]) !== 'down' && stateOf(r[i]) !== 'rest') break;
     }
     /* Flicking through quickly: show the channel number at once, but only start loading when the presses stop,
        so channels passed on the way cost no data. */
@@ -1381,14 +1429,14 @@
   function withKeys(on) { usingKeys = on; document.body.classList.toggle('keys', on); }
   withKeys(!(window.matchMedia && matchMedia('(any-pointer: coarse)').matches));     // no touchscreen: assume a remote
   window.dialbackKey = function (k) { key({ key: k, preventDefault: function () {} }); };
-  window.dialbackPause = function () { if (air) { airGain.gain.value = 0; air.suspend(); } if (now) { remember(); video.pause(); } };
+  window.dialbackPause = function () { if (air) { airGain.gain.value = 0; air.suspend(); } if (frame && tubeState === 1) { tubeResume = true; tubeSay('pause'); } if (now) { remember(); video.pause(); } };
 
   document.querySelectorAll('nav button').forEach(function (b) {
     b.dataset.key = 'nav/' + b.dataset.go;
     b.onclick = function () { show(b.dataset.go, null, { root: true }); };
   });
   $('online').onclick = function () { channels().then(function (g) { if (popular(g).length) liveGroup = POPULAR; show('live', null, { root: true }); }); };
-  if (window.Crowd) crowd = window.Crowd.start({ load: load, save: save, changed: function (c) { crowd = c; crowdChanged(); }, busy: function () { return !!now && !video.paused; } });
+  if (window.Crowd) crowd = window.Crowd.start({ load: load, save: save, changed: function (c) { crowd = c; crowdChanged(); }, busy: function () { return !!now && (!video.paused || !!now.frame); } });
   show('decades', null, { root: true });
   appReady = performance.now();
   var on = main.querySelector('.dial .on'); if (on) on.focus({ preventScroll: true });
