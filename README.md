@@ -3,6 +3,7 @@
 My digital resume and portfolio, live at https://mcenderry30.github.io
 
 - `sa-field-manual/`: SA Field Manual web demo with made-up sightings (the Android app's source is private)
+- `singify/`: Singify karaoke web app for iPhone and Android, installable from the browser
 - `rewind-tv/`: web preview of Rewind << TV, a world TV app for Android, with the Android app to download
 - `dialback/`: forwards the old Dialback link to `rewind-tv/`
 - `household-os/`: HouseholdOS demo with a made-up family (no real household data)
