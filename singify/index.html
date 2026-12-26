@@ -50,6 +50,7 @@
         <div id="now"><b id="ntitle">Nothing playing</b><span id="nsub"></span></div>
         <div id="views" role="group" aria-label="What to show"><button data-v="video">Video</button><button data-v="over">Over</button><button data-v="side">Side</button><button data-v="both">Below</button><button data-v="lyrics">Lyrics</button></div>
         <button id="mixbtn" class="quiet" aria-expanded="false" aria-controls="mix">Sound</button>
+        <button id="tvbtn" class="quiet" title="Show on a TV"><svg viewBox="0 0 24 24" style="fill:none"><path d="M3 5h18v12H3zM8 21h8"/><path style="fill:currentColor" d="M10 8.5l4.5 2.5-4.5 2.5z" stroke-width="1"/></svg><span class="sr">Show on a TV</span></button>
         <button id="full" class="quiet" title="Full screen (F)"><svg viewBox="0 0 24 24" style="fill:none"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="sr">Full screen</span></button>
       </div>
       <div id="mix" hidden>
@@ -116,9 +117,10 @@
   <label>Lines at a time<select id="nlines"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
   <label>Text size<input id="size" type="range" min="70" max="140" step="5"></label>
   <button class="main" value="ok">Done</button>
-  <small>Singify 2.9. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
+  <small>Singify 3.0. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
 </form></dialog>
 <dialog id="camdlg"><form method="dialog"><h2>Singer camera</h2><div id="cambody"></div><button class="main">Done</button></form></dialog>
+<dialog id="tvdlg"><form method="dialog"><h2>Show on a TV</h2><div id="tvbody"></div><button class="main">Done</button></form></dialog>
 <dialog id="scores"><form method="dialog"><h2>Scores</h2><div id="scorebody"></div><button class="main">Done</button></form></dialog>
 <div id="toast" role="status"></div>
 <script src="yaml.min.js"></script><script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="cam.js"></script><script src="app.js"></script>

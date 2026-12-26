@@ -499,7 +499,8 @@ function hud() { $('#pts').textContent = mic && sc ? points(sc.points) : ''; $('
 let ear, vclock, align, heard = null, lastV = 0, held = false, waitFor = -1, vpos = 0;
 const follow = () => !mic || tap ? 'song' : S.follow === 'wait' && Room.role ? 'voice' : S.follow || 'voice';
 function letGo() { held = false; $('#lines').classList.remove('held'); }
-function voiceTick(x, now) {
+function voiceTick(x, now) { const d = tvLag(); return d ? voiceAt(x - d, now) + d : voiceAt(x, now); }
+function voiceAt(x, now) {
   if (!mic || !micNode) { if (held) letGo(); vclock = null; return x; }
   if (!vclock || vclock.lines !== lyr.lines) { vclock = new Singing.VoiceClock(lyr.lines); align = new Singing.Aligner(lyr.lines); ear ||= new Singing.Ear(); waitFor = -1; lastV = now; vpos = x; }
   const dt = Math.min(0.25, (now - lastV) / 1000);
@@ -521,7 +522,10 @@ function voiceTick(x, now) {
   if (held) letGo(); if (how !== 'voice') { vclock.v = null; return x; }
   if (playing) vpos = vclock.at(x, dt, ear.on); else if (Math.abs(x - vclock.x) > 1.5) vpos = x; return vpos;
 }
+// Sound from a TV reaches the singer a moment late, so their voice is compared with the moment they heard.
+const tvLag = () => S.tv ? S.tvlag ?? 0.2 : 0;
 function scoreTick(x, now) {
+  x -= tvLag();
   if (!mic || !playing || now - lastS < 48) return; const dt = Math.min(0.2, (now - lastS) / 1000); lastS = now;
   if (!sc || sc.from !== lyr.lines) { sc = new Singing.Score(lyr.lines); sc.from = lyr.lines; if (tune && tune.map) sc.tune = shift(tune.map); else learnTune(); hud(); }
   sc.key = key; if (!heard) return; const ev = sc.frame(x, dt, heard.rms, heard.p);
@@ -672,9 +676,28 @@ function renderRoom() {
 function invited() { const m = location.hash.match(/^#join-([A-Za-z0-9]{6})$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); if (Room.role && Room.code === m[1].toUpperCase()) return openTab('room'); if (Room.role) Room.leave(); openTab('room'); $('#rcode').value = m[1].toUpperCase(); $('#rcode').scrollIntoView({ block: 'center' }); toast('Choose how you are joining, then tap Join'); }
 addEventListener('hashchange', invited);
 
+/* ---------- show on a TV ---------- */
+S.tv = false;   // each visit starts without a TV
+function drawTv(note) {
+  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), li = (...t) => h('li', {}, ...t.map((x, i) => i % 2 ? h('b', {}, x) : x));
+  const steps = apple ? [li('Swipe down from the top right corner to open Control Centre.'), li('Tap ', 'Screen Mirroring', ' (two overlapping rectangles) and pick your TV or Apple TV.'), li('Come back to Singify and turn the phone sideways.')]
+    : window.Droid || android ? [li('Swipe down twice from the top of the screen.'), li('Tap ', 'Smart View', ' on a Samsung, or ', 'Cast', ' or ', 'Screen share', ' on other phones, then pick your TV.'), li('Come back to Singify.')]
+      : [li('In Chrome, open the menu with three dots at the top right.'), li('Choose ', 'Cast, save and share', ', then ', 'Cast', ', and pick your TV. An HDMI cable works too.')];
+  $('#tvbody').replaceChildren(h('p', {}, 'The TV shows everything: the video, the words and the singers’ faces. The TV and this device must be on the same Wi-Fi.'),
+    window.Droid && Droid.tv ? h('button', { type: 'button', className: 'main', onclick: () => { if (!Droid.tv()) drawTv('This phone would not open its list of TVs. Follow the steps below.'); else drawTv(); } }, 'Choose your TV') : '', note ? h('p', { role: 'status' }, note) : '',
+    h('b', {}, window.Droid && Droid.tv ? 'If your TV does not come up' : 'How to connect'), h('ol', {}, steps),
+    h('button', { type: 'button', onclick: () => { S.tv = true; keep(); $('#tvdlg').close(); if (!document.body.classList.contains('fullmode')) full(true); } }, 'Fill the TV with the song'),
+    h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: !!S.tv, onchange: e => { S.tv = e.target.checked; keep(); drawTv(); } }), 'The sound is coming from the TV'),
+    S.tv ? h('label', { className: 'lag' }, h('span', {}, 'TV sound delay ', h('output', { id: 'olag' }, tvLag().toFixed(2) + ' s')), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: tvLag(), oninput: e => { S.tvlag = +e.target.value; keep(); $('#olag').textContent = S.tvlag.toFixed(2) + ' s'; } }), h('small', {}, 'TVs play sound a little late. If the app says you sing late, raise this. With a cable, set it to 0.')) : '');
+  $('#tvbtn').classList.toggle('live', !!S.tv);
+}
+$('#tvbtn').onclick = () => { drawTv(); $('#tvdlg').showModal(); }; $('#tvbtn').classList.toggle('live', !!S.tv);
+// The Android app says when a TV is connected or gone
+window.lungsTv = on => { if (!!S.tv === on && !on) return; S.tv = on; keep(); $('#tvbtn').classList.toggle('live', on); if ($('#tvdlg').open) $('#tvdlg').close(); if (on && cur) full(true); toast(on ? 'Connected to the TV' : 'The TV is disconnected'); };
+
 /* ---------- called by the Android app ---------- */
 window.lungsShared = t => { openTab('find'); $('#q').value = linkId(t) ? (t.match(/https?:\/\/\S+/) || [t])[0] : t.slice(0, 200); search(); };
-window.lungsBack = () => { if (!$('#layer').hidden) $('#layer').hidden = true; else if ($('#camdlg').open) $('#camdlg').close(); else if ($('#scores').open) $('#scores').close(); else if ($('#settings').open) $('#settings').close(); else if (document.body.classList.contains('fullmode')) full(false); else if (!$('#mix').hidden) $('#mixbtn').click(); else return false; return true; };
+window.lungsBack = () => { if (!$('#layer').hidden) $('#layer').hidden = true; else if ($('#tvdlg').open) $('#tvdlg').close(); else if ($('#camdlg').open) $('#camdlg').close(); else if ($('#scores').open) $('#scores').close(); else if ($('#settings').open) $('#settings').close(); else if (document.body.classList.contains('fullmode')) full(false); else if (!$('#mix').hidden) $('#mixbtn').click(); else return false; return true; };
 window.lungsAway = () => { if (cur && cur.kind === 'yt' && yt && yt.pauseVideo) yt.pauseVideo(); else if (cur && cur.kind !== 'remote') media.pause(); };
 
 /* ---------- settings ---------- */

@@ -157,6 +157,7 @@ dialog label:not(.tick){display:grid;grid-template-columns:150px minmax(0,1fr);a
 #layer p{font-size:14px;color:var(--soft)}#layer>label:not(.tick){display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}#layer .btns button{padding:0 10px}
 #stage.break :is(#laybtn,#layer),.idle :is(#laybtn,#layer){display:none}
 #side header button{flex:none}@media(min-width:981px){#side header{gap:6px}#side header h1{font-size:21px}#side header button{padding:0 7px;font-size:14px}}
+#tvbtn.live{border-color:var(--lamp);color:var(--lamp)}#tvbody{display:grid;gap:10px}#tvbody ol{list-style:decimal;padding-left:22px;display:grid;gap:4px}#tvbody small{color:var(--soft);font-size:14px}#tvbody [role=status]{color:var(--lamp)}#tvbody .lag{display:grid;grid-template-columns:1fr;gap:4px}#tvbody .lag output{font-weight:600}
 /* singers on screen */
 #stage{grid-area:1/1}#bar{grid-row:3;grid-column:1/-1}
 #faces{pointer-events:none;overflow:hidden}#facebox{pointer-events:auto;display:flex;gap:8px;cursor:pointer}
