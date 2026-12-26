@@ -71,13 +71,24 @@ const Cam = {
     this.show();
   },
   drop(id) { const f = this.faces[id]; if (!f) return; delete this.faces[id]; if (f.pc) { f.pc.onconnectionstatechange = null; f.pc.close(); } if (f.el) { f.vid.srcObject = null; f.el.remove(); } this.show(); },
-  // The YouTube player is never covered: its songs always get the faces beside it.
-  place() { const src = stage.dataset.src; if (stage.classList.contains('break') || !['audio', 'video'].includes(src)) return 'beside'; return S.face === 'back' && src === 'video' ? 'top' : S.face || 'beside'; },
+  // Docked beside the song, floating anywhere on the screen, or behind the lyrics. The YouTube player is never covered: when it fills the screen the faces dock beside it.
+  place() {
+    const src = stage.dataset.src, yt = src === 'yt' && !stage.classList.contains('break');
+    if (yt && document.body.classList.contains('fullmode') && (stage.dataset.view === 'video' || stage.dataset.words === 'no')) return 'beside';
+    if (S.face === 'back') return stage.classList.contains('break') ? 'beside' : src === 'audio' ? 'back' : src === 'video' ? 'top' : 'beside'; return S.face || 'beside';
+  },
+  // The nearest spot to where the finger wants the window: on the screen, and clear of the YouTube player.
+  spot(l, n) {
+    const W = innerWidth, H = innerHeight, m = 6, want = l.w * Math.min(W, H) / 100, x = l.x * W / 100, y = l.y * H / 100, P = $('#ytbox').getBoundingClientRect();
+    const all = P.width && P.height ? [[0, 0, P.left, H], [P.right, 0, W, H], [0, 0, W, P.top], [0, P.bottom, W, H]] : [[0, 0, W, H]]; let best = null;
+    for (const [a, b, c, d] of all) { const w = Math.min(want, (c - a - 2 * m - 8 * (n - 1)) / n, (d - b - 2 * m) * 3 / 4); if (w < 48) continue; const hw = (w * n + 8 * (n - 1)) / 2, hh = w * 2 / 3, cx = between(x, a + m + hw, c - m - hw), cy = between(y, b + m + hh, d - m - hh), cost = Math.hypot(cx - x, cy - y) + (want - w) * 0.3; if (!best || cost < best.cost) best = { cost, w, x: cx, y: cy }; }
+    return best;
+  },
   show() {
     const box = $('#faces'), list = Object.entries(this.faces).filter(([, f]) => f.el), who = cur && cur.singer ? cur.singer.toLowerCase() : '';
     for (const [id, f] of list) { const m = Room.members[id], name = id === 'me' ? S.singer || 'Me' : m ? m.name : 'Guest', now = !!who && name.toLowerCase() === who; f.tag.textContent = name; f.el.classList.toggle('mirror', !!f.front); f.el.classList.toggle('now', now); f.el.style.order = now ? 0 : 1; }
     const p = this.place(); if (box.dataset.p !== p) box.dataset.p = p; box.hidden = !list.length; box.dataset.n = list.length; $('#show').classList.toggle('beside', !!list.length && p === 'beside');
-    const l = S.facelay; box.style.setProperty('--fw', l.s); if (p === 'top' && list.length) { const a = box.getBoundingClientRect(), b = $('#facebox').getBoundingClientRect(), hx = Math.min(50, b.width / a.width * 50 || 0), hy = Math.min(50, b.height / a.height * 50 || 0); box.style.setProperty('--fx', Math.max(hx, Math.min(100 - hx, l.x))); box.style.setProperty('--fy', Math.max(hy, Math.min(100 - hy, l.y))); }
+    if (p === 'top' && list.length) { const k = this.spot(S.facewin, list.length); box.hidden = !k; if (k) { this.at = k; for (const [v, q] of [['--fx', k.x], ['--fy', k.y], ['--fw', k.w]]) box.style.setProperty(v, q + 'px'); } }
     $$('.cambtn').forEach(b => b.classList.toggle('live', this.on)); if ($('#camdlg').open) this.draw();
   },
   draw() {
@@ -88,21 +99,38 @@ const Cam = {
       this.note ? h('p', { role: 'status' }, this.note) : '',
       Room.role === 'host' ? h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: S.friends !== false, onchange: e => { S.friends = e.target.checked; keep(); if (!S.friends) friends.forEach(([k]) => { this.hide(k); }); this.blocked.clear(); this.draw(); } }), 'Friends can show their faces here') : '',
       ...friends.map(([k, f]) => h('div', { className: 'row' }, h('span', {}, f.tag.textContent), h('button', { type: 'button', onclick: () => { this.hide(k); this.draw(); } }, 'Hide'))),
-      h('fieldset', {}, h('legend', {}, 'Where faces go'), ...[['beside', 'Beside the song'], ['top', 'On top, and you can move it'], ['back', 'Behind the lyrics, filling the screen']].map(([v, t]) => h('label', { className: 'tick' }, h('input', { type: 'radio', name: 'facep', checked: (S.face || 'beside') === v, onchange: () => { S.face = v; keep(); this.show(); } }), t)), h('small', {}, 'YouTube songs always show faces beside the video, because YouTube does not allow anything on top of it.')));
+      h('fieldset', {}, h('legend', {}, 'Where faces go'), ...[['beside', 'Beside the song'], ['top', 'Floating: drag it anywhere, stretch it with two fingers'], ['back', 'Behind the lyrics, filling the screen']].map(([v, t]) => h('label', { className: 'tick' }, h('input', { type: 'radio', name: 'facep', checked: (S.face || 'beside') === v, onchange: () => { S.face = v; keep(); this.show(); } }), t)), h('small', {}, 'You can also just drag the picture to make it float. It stops at the edge of a YouTube video, because YouTube does not allow anything on top of it.')));
   },
   init() {
-    S.facelay = { x: 90, y: 84, s: 17, ...S.facelay };
+    S.facewin = { x: 84, y: 30, w: 22, ...S.facewin };
     $$('.cambtn').forEach(b => b.onclick = () => { this.draw(); $('#camdlg').showModal(); });
-    new MutationObserver(() => this.show()).observe(stage, { attributes: true, attributeFilter: ['data-src', 'class'] }); addEventListener('resize', () => this.show());
+    new MutationObserver(() => this.show()).observe(stage, { attributes: true, attributeFilter: ['data-src', 'data-view', 'data-words', 'class'] }); addEventListener('resize', () => this.show());
+    new ResizeObserver(() => this.show()).observe($('#ytbox')); new ResizeObserver(() => this.show()).observe(stage);
     document.addEventListener('visibilitychange', () => this.hidden());
-    const box = $('#facebox'), pts = new Map(); let pinch = null, moved = 0;
-    box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) moved = 0; const st = $('#faces').style; if ($('#faces').dataset.p === 'top') { S.facelay.x = +st.getPropertyValue('--fx'); S.facelay.y = +st.getPropertyValue('--fy'); } if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: S.facelay.s }; } });
-    box.addEventListener('pointermove', e => {
-      const p = pts.get(e.pointerId); if (!p) return; moved += Math.abs(e.clientX - p[0]) + Math.abs(e.clientY - p[1]); const l = S.facelay, r = $('#faces').getBoundingClientRect(), n = pts.size;
-      if ($('#faces').dataset.p === 'top') { l.x = between(l.x + (e.clientX - p[0]) / r.width * 100 / n, 0, 100); l.y = between(l.y + (e.clientY - p[1]) / r.height * 100 / n, 0, 100); } pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pinch && n === 2) { const [a, b] = [...pts.values()]; l.s = between(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 10, 60); } this.show();
+    // One finger drags, two fingers stretch. The second finger may land anywhere, because the window itself is small.
+    const box = $('#facebox'), pts = new Map(), px = () => Math.min(innerWidth, innerHeight) / 100; let grab = null, moved = 0, grip = false;
+    const hold = () => { const q = [...pts.values()], c = [q.reduce((a, p) => a + p[0], 0) / q.length, q.reduce((a, p) => a + p[1], 0) / q.length], l = S.facewin; grab = { c, d: q.length > 1 ? Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) || 1 : 0, x: l.x * innerWidth / 100, y: l.y * innerHeight / 100, w: l.w }; };
+    const float = () => { // picked up from beside the song: carry on from where it is
+      if (S.face === 'top') return true; if (this.place() !== 'beside' || (S.face = 'top', this.place() !== 'top')) { S.face = S.face === 'top' ? 'beside' : S.face; return false; }
+      const f = $('.face').getBoundingClientRect(), b = box.getBoundingClientRect(), n = $$('.face').length, q = [...pts.values()][0]; S.facewin.w = f.width / px(); const inside = q[0] > b.left && q[0] < b.right; S.facewin.x = (n > 1 && inside ? grab.c[0] : f.left + f.width / 2) / innerWidth * 100; S.facewin.y = (n > 1 ? grab.c[1] : f.top + f.height / 2) / innerHeight * 100; Object.assign(grab, { x: S.facewin.x * innerWidth / 100, y: S.facewin.y * innerHeight / 100, w: S.facewin.w }); return true;
+    };
+    box.addEventListener('pointerdown', e => {
+      if (e.button || pts.size) return; e.preventDefault(); grip = e.target.id === 'facegrip'; moved = 0; pts.set(e.pointerId, [e.clientX, e.clientY]); box.setPointerCapture(e.pointerId); document.body.classList.add('dragface');
+      if ($('#faces').dataset.p === 'top' && this.at) Object.assign(S.facewin, { x: this.at.x / innerWidth * 100, y: this.at.y / innerHeight * 100, ...(grip ? { w: this.at.w / px() } : {}) }); hold();
     });
-    for (const t of ['pointerup', 'pointercancel']) box.addEventListener(t, e => { if (!pts.delete(e.pointerId)) return; pinch = null; if (!pts.size) { keep(); if (t === 'pointerup' && moved < 8) { this.draw(); $('#camdlg').showModal(); } } });
-    box.addEventListener('wheel', e => { if ($('#faces').dataset.p !== 'top') return; e.preventDefault(); S.facelay.s = between(S.facelay.s - Math.sign(e.deltaY) * 3, 10, 60); keep(); this.show(); }, { passive: false });
+    addEventListener('pointerdown', e => { if (pts.size !== 1 || pts.has(e.pointerId) || e.pointerType !== 'touch') return; e.preventDefault(); e.stopPropagation(); grip = false; pts.set(e.pointerId, [e.clientX, e.clientY]); if (S.face === 'top' && this.at) S.facewin.w = this.at.w / px(); hold(); }, true);
+    addEventListener('pointermove', e => {
+      const p = pts.get(e.pointerId); if (!p) return; moved += Math.abs(e.clientX - p[0]) + Math.abs(e.clientY - p[1]); p[0] = e.clientX; p[1] = e.clientY; if (moved < 8 || !float()) return;
+      const q = [...pts.values()], l = S.facewin, cx = q.reduce((a, v) => a + v[0], 0) / q.length, cy = q.reduce((a, v) => a + v[1], 0) / q.length;
+      if (grip) { const n = $$('.face').length, d = Math.max((cx - grab.c[0]) / n, (cy - grab.c[1]) * 0.75) , w = between(grab.w + d / px(), 12, 90), g = (w - grab.w) * px(); l.w = w; l.x = (grab.x + g * n / 2) / innerWidth * 100; l.y = (grab.y + g * 2 / 3) / innerHeight * 100; }
+      else { l.x = between((grab.x + cx - grab.c[0]) / innerWidth * 100, 0, 100); l.y = between((grab.y + cy - grab.c[1]) / innerHeight * 100, 0, 100); if (q.length > 1) l.w = between(grab.w * Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]) / grab.d, 12, 90); }
+      this.show();
+    }, true);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
+      if (!pts.delete(e.pointerId)) return; if (pts.size) return hold(); document.body.classList.remove('dragface'); grip = false;
+      if (moved >= 8 && S.face === 'top' && this.at) Object.assign(S.facewin, { x: this.at.x / innerWidth * 100, y: this.at.y / innerHeight * 100 }); keep(); this.show();
+    }, true);
+    box.addEventListener('click', () => { if (moved < 8 && !$('#camdlg').open) { this.draw(); $('#camdlg').showModal(); } });
+    box.addEventListener('wheel', e => { if ($('#faces').dataset.p !== 'top') return; e.preventDefault(); S.facewin.w = between(S.facewin.w - Math.sign(e.deltaY) * 3, 12, 90); keep(); this.show(); }, { passive: false });
   },
 };
