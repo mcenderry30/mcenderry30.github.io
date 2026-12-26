@@ -605,13 +605,17 @@ function renderRoom() {
         how('here', 'We are in the same place', 'Words here, music from the host'), how('away', 'I am somewhere else', 'The video and sound play here too'), h('button', { className: 'main' }, 'Join')));
   }
   const people = R.role === 'host' ? R.board() : st ? st.m : [];
-  const text = `Sing with me on Singify! Open the app, tap Room, and join with code ${R.code}`;
+  const text = `Sing with me on Singify! Tap to join: https://mcenderry30.github.io/singify/#join-${R.code}\nOr open Singify, tap Room, and enter ${R.code}`;
   box.replaceChildren(h('div', { className: 'slip code' }, h('small', {}, 'Share code'), h('strong', {}, R.code)),
     R.note ? h('p', { role: 'status' }, R.note) : '',
     h('div', { className: 'btns' }, h('button', { className: 'main', onclick: async () => { if (window.Droid) return Droid.share(text); if (navigator.share) return navigator.share({ text }).catch(() => { }); try { await navigator.clipboard.writeText(text); toast('Invite copied. Paste it to your friends.'); } catch { toast('The code is ' + R.code); } } }, 'Share the code'), h('button', { onclick: () => R.leave() }, R.role === 'host' ? 'Close the room' : 'Leave')),
     R.role === 'guest' ? h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: R.sound, onchange: e => R.setSound(e.target.checked) }), 'Play the video and sound here too') : h('p', {}, 'Keep the app open on this phone while the room is on.'),
     h('h3', {}, `In the room (${people.length})`), h('ul', { className: 'people' }, [...people].sort((a, b) => b[1] - a[1]).map(([n, p]) => h('li', {}, h('span', {}, n || 'Guest'), h('b', {}, p ? points(p) : '')))));
 }
+
+// An invite link opens the Room tab with the code filled in
+function invited() { const m = location.hash.match(/^#join-([A-Za-z0-9]{6})$/); if (!m) return; history.replaceState(null, '', location.pathname + location.search); if (Room.role && Room.code === m[1].toUpperCase()) return openTab('room'); if (Room.role) Room.leave(); openTab('room'); $('#rcode').value = m[1].toUpperCase(); $('#rcode').scrollIntoView({ block: 'center' }); toast('Choose how you are joining, then tap Join'); }
+addEventListener('hashchange', invited);
 
 /* ---------- called by the Android app ---------- */
 window.lungsShared = t => { openTab('find'); $('#q').value = linkId(t) ? (t.match(/https?:\/\/\S+/) || [t])[0] : t.slice(0, 200); search(); };
@@ -648,6 +652,7 @@ $('#follow').value = S.follow || 'voice'; $('#fix').checked = S.fix !== false; n
 { const r = load('room', null); if (r && r.code && Date.now() - r.at < 4 * 36e5) Room.begin(r.role, r.code, r.sound); }
 dbAll('files').then(l => { library = l.sort((a, b) => b.at - a.at); renderLibrary(); }).catch(() => toast('This browser is not letting the app save songs. Private windows do that.'));
 dbGet('misc', 'bg').then(b => b && loadOwn(b)).catch(() => { });
+invited();
 if (S.mic && navigator.mediaDevices) { $('#mic').checked = true; addEventListener('pointerdown', () => { if (!mic && $('#mic').checked) micOn('', false); }, { once: true }); }
 if (location.protocol === 'file:') breakScreen(h('h2', {}, 'Open it with the starter'), h('p', {}, 'Close this tab and double-click “Start Singify.bat” in the same folder. YouTube does not work when the page is opened directly.'));
 else if (!window.Droid && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });

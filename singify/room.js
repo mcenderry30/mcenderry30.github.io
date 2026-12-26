@@ -76,7 +76,7 @@ const Room = {
     clearInterval(this.t1); if (l) { l.send({ k: 'bye' }); setTimeout(() => l.close(), 600); } this.link = null; this.role = null; this.st = null; this.save();
     document.body.classList.remove('guest', 'inroom'); if (g) { queue = this.mine || []; stop(); renderQueue(); } else if (!cur) idle(); renderRoom(); if (why) toast(why);
   },
-  linked() { this.note = this.link && this.link.up ? '' : 'Reconnecting'; if (this.link && this.link.up) { if (this.role === 'guest') { for (let i = 0; i < 4; i++) setTimeout(() => this.ping(), i * 350); } else this.push(); } renderRoom(); },
+  linked() { if (!this.link) return; this.note = this.link && this.link.up ? '' : 'Reconnecting'; if (this.link && this.link.up) { if (this.role === 'guest') { for (let i = 0; i < 4; i++) setTimeout(() => this.ping(), i * 350); } else this.push(); } renderRoom(); },
   beat() {
     if (this.role === 'host') { const now = Date.now(); let gone = false; for (const [k, m] of Object.entries(this.members)) if (now - m.at > 20000) { delete this.members[k]; gone = true; } if (gone) renderRoom(); this.push(); return; }
     this.n = (this.n || 0) + 1; if (this.n % 2) this.ping();
