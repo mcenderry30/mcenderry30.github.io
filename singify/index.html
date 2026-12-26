@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#1a0b26">
+<title>Singify karaoke</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Singify">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wall" aria-hidden="true"><canvas id="live"></canvas><canvas id="backdrop" width="320" height="180"></canvas><img id="ownpic" alt="" hidden><video id="ownvid" muted loop playsinline hidden></video></div>
+<div id="app">
+  <section id="show" aria-label="Stage">
+    <div id="stage" data-src="none" data-view="lyrics">
+      <div id="ytbox"><div id="yt"></div></div>
+      <video id="media" playsinline></video>
+      <div id="lyr"><div id="hud"><b id="pts"></b><span id="streak"></span><span id="pop" role="status"></span></div><div id="dots" aria-hidden="true"><i></i><i></i><i></i></div><div id="lines"></div><p id="peek"></p></div>
+      <button id="laybtn" class="quiet" aria-expanded="false" aria-controls="layer" hidden>Lyrics layer</button>
+      <div id="layer" hidden>
+        <p>Drag the lyrics to move them. Pinch to resize.</p>
+        <label>Size<input id="lsize" type="range" min="40" max="220"></label>
+        <label>Opacity<input id="lopa" type="range" min="15" max="100"></label>
+        <label class="tick"><input id="lstrip" type="checkbox">Dark panel behind the words</label>
+        <div class="btns"><button data-y="16">Top</button><button data-y="50">Middle</button><button data-y="82">Bottom</button><button id="lreset">Reset</button></div>
+      </div>
+      <div id="inter"></div>
+    </div>
+    <div id="bar">
+      <div id="first" hidden><p>This video may start differently from the lyrics. Tap when you hear “<b id="firstword"></b>”.</p><button id="firsttap" class="main">Now</button><button id="firstno" class="quiet">They fit</button></div>
+      <div id="seekrow"><span id="tcur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="tdur">0:00</span></div>
+      <div id="ctl">
+        <button id="restart" title="Start again"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5l-10 7 10 7z"/></svg><span class="sr">Start again</span></button>
+        <button id="play" title="Play or pause (space)"><svg viewBox="0 0 24 24"><path class="p1" d="M7 4l13 8-13 8z"/><path class="p2" d="M7 4v16M17 4v16"/></svg><span class="sr">Play or pause</span></button>
+        <button id="skip" title="Next singer (N)"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg><span class="sr">Next singer</span></button>
+        <div id="now"><b id="ntitle">Nothing playing</b><span id="nsub"></span></div>
+        <div id="views" role="group" aria-label="What to show"><button data-v="video">Video</button><button data-v="over">Over</button><button data-v="side">Side</button><button data-v="both">Below</button><button data-v="lyrics">Lyrics</button></div>
+        <button id="mixbtn" class="quiet" aria-expanded="false" aria-controls="mix">Sound</button>
+        <button id="full" class="quiet" title="Full screen (F)"><svg viewBox="0 0 24 24" style="fill:none"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="sr">Full screen</span></button>
+      </div>
+      <div id="mix" hidden>
+        <label>Volume<input id="vol" type="range" min="0" max="100" value="90"></label>
+        <div class="step"><span>Speed</span><button data-s="speed" data-d="-1" aria-label="Slower">−</button><output id="ospeed">100%</output><button data-s="speed" data-d="1" aria-label="Faster">+</button></div>
+        <div class="step fileonly"><span>Key</span><button data-s="key" data-d="-1" aria-label="Lower key">−</button><output id="okey">0</output><button data-s="key" data-d="1" aria-label="Higher key">+</button></div>
+        <label class="tick fileonly"><input id="cut" type="checkbox">Turn down the singer</label>
+        <label class="tick"><input id="mic" type="checkbox">Points with the microphone</label>
+        <div id="microw" hidden><select id="micsel" aria-label="Microphone"></select><span class="lvl" aria-hidden="true"><i id="level"></i></span><label class="tick"><input id="hear" type="checkbox">Hear my voice</label>
+          <label class="fol">Lyrics <select id="follow"><option value="voice">Wait for my voice</option><option value="wait">Lyrics and music wait for me</option><option value="song">Follow the song</option></select></label>
+          <label class="tick"><input id="fix" type="checkbox">Fix early or late lyrics from my singing</label></div>
+        <button id="scorebtn" class="quiet">Scores</button>
+        <p id="mixnote"></p>
+      </div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <header><h1>Singify</h1><button id="wallbtn" class="quiet">Wallpaper</button><button id="setbtn" class="quiet">Settings</button></header>
+    <nav role="tablist"><button role="tab" data-t="find">Find</button><button role="tab" data-t="queue">Queue <span id="qn"></span></button><button role="tab" data-t="music">Music</button><button role="tab" data-t="words">Lyrics</button><button role="tab" data-t="room">Room<i id="rdot" hidden></i></button><button id="setmob" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
+
+    <div id="ios" hidden><p><b>Put Singify on your Home Screen.</b> Tap Share, then Add to Home Screen, then open it from there.</p><button id="install" class="main" hidden>Install</button><button id="iosok" class="quiet">Got it</button></div>
+    <div class="tab" id="t-find">
+      <form id="search"><input id="q" type="search" placeholder="Song, artist or YouTube link" aria-label="Song, artist or YouTube link" autocomplete="off" enterkeyhint="search"><button>Search</button></form>
+      <div class="row"><label class="tick"><input id="kver" type="checkbox">Karaoke versions</label>
+        <select id="sort" aria-label="Sort videos"><option value="top">Top rated first</option><option value="match">Best match first</option><option value="views">Most viewed first</option></select></div>
+      <label class="who">Who is singing?<input id="singer" list="names" maxlength="24" autocomplete="off" placeholder="Name"><datalist id="names"></datalist></label>
+      <div id="results"></div>
+    </div>
+
+    <div class="tab" id="t-queue" hidden>
+      <label class="tick"><input id="turns" type="checkbox">Take turns: everyone sings before anyone goes again</label>
+      <ol id="queue"></ol>
+    </div>
+
+    <div class="tab" id="t-music" hidden>
+      <label id="drop" class="drop"><input id="files" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.mp4,.wav,.ogg,.flac,.lrc,.txt,.yaml"><b>Add songs from this device</b><span>MP3, MP4 and more. Add a matching .lrc file too if you have one.</span></label>
+      <input id="mq" type="search" placeholder="Search my songs" aria-label="Search my songs">
+      <ul id="library"></ul>
+    </div>
+
+    <div class="tab" id="t-words" hidden><div id="words"></div></div>
+    <div class="tab" id="t-room" hidden><div id="room"></div></div>
+  </aside>
+</div>
+
+<dialog id="settings"><form method="dialog">
+  <h2>Settings</h2>
+  <h3>Live wallpaper</h3>
+  <div id="walls" role="radiogroup" aria-label="Live wallpaper"></div>
+  <label class="tick"><input id="shuffle" type="checkbox">A new wallpaper for every song</label>
+  <label id="ownrow">Choose a picture or video<input id="ownfile" type="file" accept="image/*,video/*"></label>
+  <h3>YouTube search</h3>
+  <p>Searching inside the app needs a free key from Google. Playing links works without one.</p>
+  <ol><li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3</a>, sign in, and choose Enable.</li><li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>, then Create credentials, then API key.</li><li>Restrict the key to YouTube Data API v3, and paste it here.</li></ol>
+  <label>API key<input id="key" type="password" autocomplete="off" spellcheck="false"></label>
+  <label class="tick"><input id="safe" type="checkbox">Family search: leave out adult results</label>
+  <h3>Lyrics on screen</h3>
+  <div class="swatches" id="hue" role="radiogroup" aria-label="Highlight colour"></div>
+  <label>Lines at a time<select id="nlines"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>Text size<input id="size" type="range" min="70" max="140" step="5"></label>
+  <button class="main" value="ok">Done</button>
+  <small>Singify 2.3. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
+</form></dialog>
+<dialog id="scores"><form method="dialog"><h2>Scores</h2><div id="scorebody"></div><button class="main">Done</button></form></dialog>
+<div id="toast" role="status"></div>
+<script src="yaml.min.js"></script><script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="app.js"></script>
+</body>
+</html>
