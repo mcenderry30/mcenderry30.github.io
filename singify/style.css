@@ -78,11 +78,12 @@ a{color:var(--lamp)}
 
 #bar{background:var(--deep);padding:6px 14px 10px}
 #seekrow{display:flex;gap:12px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;color:var(--soft)}
-#ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar{container:bar/inline-size}
+#ctl{display:flex;gap:8px;align-items:center}
 #ctl svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;display:block}
 #ctl #play{background:var(--lamp);color:#2a2000;width:56px;height:48px;padding:0 17px}#play .p2{display:none;stroke-width:5}
 .playing #play .p1{display:none}.playing #play .p2{display:inline}
-#now{flex:1 1 150px;line-height:1.3;padding:0 6px}#now b,#now span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now{flex:1 1 0;line-height:1.3;padding:0 6px}#now b,#now span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #now b{font-weight:600}#now span{font-size:14px;color:var(--soft);min-height:18px}
 #views{display:flex;background:var(--shelf);border-radius:8px}#views button{background:none;padding:0 12px}
 #views .no{opacity:.45}#views button[aria-pressed=true]{background:var(--ink);color:var(--deep);font-weight:600}
@@ -152,6 +153,9 @@ dialog label:not(.tick){display:grid;grid-template-columns:150px minmax(0,1fr);a
 #laybtn{position:absolute;right:10px;bottom:10px;background:var(--deep);z-index:2}#layer{position:absolute;right:10px;bottom:62px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:2}
 #layer p{font-size:14px;color:var(--soft)}#layer>label:not(.tick){display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}#layer .btns button{padding:0 10px}
 #stage.break :is(#laybtn,#layer),.idle :is(#laybtn,#layer){display:none}
+/* one row for every button; when the bar is narrow the view switch gets a full row of its own */
+@container bar (max-width:860px){#views button{padding:0 9px}}
+@container bar (max-width:740px){#ctl{flex-wrap:wrap}#now{flex-basis:110px}#views{order:9;flex:1 0 100%}#views button{flex:1 0 auto}}
 @media(min-width:981px) and (min-height:521px){#side{margin:12px 12px 12px 0;border:1px solid var(--line);border-radius:18px;overflow:hidden}#bar{margin:0 12px 12px;border-radius:18px;border:1px solid var(--line)}#app{grid-template-columns:minmax(0,1fr) 392px}}
 @media(max-width:980px){
   #app{grid-template-columns:minmax(0,1fr);grid-template-rows:58dvh minmax(0,1fr)}.fullmode #app{grid-template-rows:minmax(0,1fr)}
