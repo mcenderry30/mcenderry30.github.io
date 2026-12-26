@@ -88,8 +88,8 @@
     </div>
 
     <div class="tab" id="t-music" hidden>
-      <label id="drop" class="drop"><input id="files" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.mp4,.mkv,.3gp,.wav,.ogg,.flac,.lrc,.txt,.yaml"><b>Add music and videos from this device</b><span>MP3, MP4 and more. Lyrics are found online by themselves.</span></label>
-      <label class="drop slim"><input id="videos" type="file" multiple accept="video/*"><b>Add videos from my gallery</b></label>
+      <div class="adds"><label id="drop" class="drop"><input id="files" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.mp4,.mkv,.3gp,.wav,.ogg,.flac,.lrc,.txt,.yaml"><b>Add music and videos from this device</b><span>MP3, MP4 and more. Lyrics are found online by themselves.</span></label>
+      <label class="drop slim"><input id="videos" type="file" multiple accept="video/*"><b>Add videos from my gallery</b></label></div>
       <input id="playfile" type="file" accept="audio/*,video/*" hidden>
       <button id="getall" class="main" hidden>Get lyrics for all my songs</button>
       <input id="mq" type="search" placeholder="Search my music and videos" aria-label="Search my music and videos">
@@ -115,14 +115,15 @@
   <h3>Lyrics on screen</h3>
   <div class="swatches" id="hue" role="radiogroup" aria-label="Highlight colour"></div>
   <label>Lines at a time<select id="nlines"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  <label>Save battery<select id="eco"><option value="auto">When it is below 20%</option><option value="on">Always</option><option value="off">Never</option></select></label>
   <label>Text size<input id="size" type="range" min="70" max="140" step="5"></label>
   <button class="main" value="ok">Done</button>
-  <small>Singify 3.0. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
+  <small>Singify 3.1. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
 </form></dialog>
 <dialog id="camdlg"><form method="dialog"><h2>Singer camera</h2><div id="cambody"></div><button class="main">Done</button></form></dialog>
 <dialog id="tvdlg"><form method="dialog"><h2>Show on a TV</h2><div id="tvbody"></div><button class="main">Done</button></form></dialog>
 <dialog id="scores"><form method="dialog"><h2>Scores</h2><div id="scorebody"></div><button class="main">Done</button></form></dialog>
 <div id="toast" role="status"></div>
-<script src="yaml.min.js"></script><script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="cam.js"></script><script src="app.js"></script>
+<script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="cam.js"></script><script src="app.js"></script>
 </body>
 </html>

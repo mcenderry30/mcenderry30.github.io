@@ -51,7 +51,7 @@ c=mix(c+smoothstep(.05,0.,d)*vec3(1.,.5,.3)*.55,vec3(.03,.008,.03),smoothstep(.0
 const Live = {
   gl: null, progs: {}, scale: 0.6, slow: 0, at: 0, t: Math.random() * 60, lv: [0, 0, 0, 0], failed: false,
   start(cv) {
-    this.cv = cv; try { this.gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); } catch { } if (!this.gl) { this.failed = true; return; }
+    this.cv = cv; try { this.gl = cv.getContext('webgl', { alpha: false, antialias: false, depth: false, powerPreference: 'default' }); } catch { } if (!this.gl) { this.failed = true; return; }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.progs = {}; this.lost = true; }); cv.addEventListener('webglcontextrestored', () => { this.lost = false; this.setup(); }); this.setup();
   },
   setup() { const g = this.gl; g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); },
@@ -62,10 +62,10 @@ const Live = {
     return this.progs[id] = { p, u: Object.fromEntries(['r', 't', 'b', 'm', 'h', 'k'].map(n => [n, g.getUniformLocation(p, n)])) };
   },
   /* returns false if this wallpaper cannot be drawn here */
-  draw(id, now, sound, still) {
+  draw(id, now, sound, still, every = 0) {
     if (this.failed) return false; if (this.lost) return true; const P = this.prog(id); if (!P) return false; const g = this.gl, cv = this.cv, gap = now - this.at; if (gap < (this.half ? 30 : 14)) return true; this.at = now;
     // Keep it smooth: draw fewer pixels, then fewer frames, if the phone is struggling.
-    if (gap < 400) { this.slow = this.slow * 0.95 + gap * 0.05; if (this.slow > 27 && !this.half) { if (this.scale > 0.3) this.scale *= 0.85; else this.half = true; this.slow = 16; } }
+    if (gap < 400 && !every) { this.slow = this.slow * 0.95 + gap * 0.05; if (this.slow > 27 && !this.half) { if (this.scale > 0.3) this.scale *= 0.85; else this.half = true; this.slow = 16; } }
     const W = Math.min(1100, cv.clientWidth * this.scale) | 0, H = W * cv.clientHeight / Math.max(1, cv.clientWidth) | 0; if (W < 2 || H < 2) return true; if (Math.abs(cv.width - W) > 1 || Math.abs(cv.height - H) > 1) { cv.width = W; cv.height = H; }
     const L = this.lv; sound.forEach((v, i) => { L[i] += (v - L[i]) * (v > L[i] ? 0.4 : 0.09); }); if (!still) this.t += Math.min(0.1, gap / 1000) * (1 + L[0] * 0.5);
     g.viewport(0, 0, cv.width, cv.height); g.useProgram(P.p); g.uniform2f(P.u.r, cv.width, cv.height); g.uniform1f(P.u.t, this.t); ['b', 'm', 'h', 'k'].forEach((n, i) => g.uniform1f(P.u[n], L[i])); g.drawArrays(g.TRIANGLES, 0, 3); return true;

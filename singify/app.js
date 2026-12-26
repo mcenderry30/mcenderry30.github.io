@@ -155,13 +155,14 @@ function clearBreak() { clearInterval(breakT); stage.classList.remove('break'); 
 const demo = () => playItem({ id: uid(), kind: 'demo', url: 'demo/lungs-out.mp3', title: 'Lungs Out', artist: 'House band', singer: '', named: true });
 
 function setSrc(s) {
+  $('#views').hidden = s === 'none' || s === 'audio';
   stage.dataset.src = s; const v = S.view[s] || 'lyrics'; stage.dataset.view = v; document.body.dataset.src = s;
   $$('#views button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === v); b.classList.toggle('no', s === 'yt' && b.dataset.v === 'over'); b.setAttribute('aria-disabled', s === 'yt' && b.dataset.v === 'over'); b.disabled = s === 'none' || (s === 'audio' && b.dataset.v !== 'lyrics'); });
   $$('.fileonly').forEach(e => e.hidden = s === 'yt');
   $('#mixnote').textContent = s === 'yt' ? 'Key change and turning down the singer only work with your own files. For YouTube, search for a karaoke version.' : $('#cut').checked ? 'This works on stereo recordings with the voice in the middle. How well depends on the song.' : '';
   setBg();
 }
-function showNow() { Cam.show(); $('#ntitle').textContent = cur ? cur.title : 'Nothing playing'; if (!cur || cur.kind !== 'remote' || cur.was === 'yt' || !Room.sound) ; else toast('This song is a file on the host’s phone, so you get the words but not the sound'); $('#nsub').textContent = cur ? [cur.artist, cur.singer && 'sung by ' + cur.singer].filter(Boolean).join(', ') : ''; document.title = cur ? cur.title + ' | Singify' : 'Singify karaoke'; }
+function showNow() { Cam.show(); if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = cur && cur.kind !== 'yt' ? new MediaMetadata({ title: cur.title, artist: cur.artist || 'Singify', artwork: window.Droid ? [] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }) : null; $('#ntitle').textContent = cur ? cur.title : 'Nothing playing'; if (!cur || cur.kind !== 'remote' || cur.was === 'yt' || !Room.sound) ; else toast('This song is a file on the host’s phone, so you get the words but not the sound'); $('#nsub').textContent = cur ? [cur.artist, cur.singer && 'sung by ' + cur.singer].filter(Boolean).join(', ') : ''; document.title = cur ? cur.title + ' | Singify' : 'Singify karaoke'; }
 
 function renderQueue() {
   $('#qn').textContent = queue.length || '';
@@ -238,20 +239,22 @@ async function readTags(file) {
   return out;
 }
 const baseName = n => n.replace(/\.(lyricsfile\.)?[^.]+$/, '');
-const parseWords = (name, text) => /\.ya?ml$/i.test(name) ? Lyrics.fromLyricsfile(jsyaml.load(text)) : Lyrics.parseLRC(text);
+let yamlJob; const yaml = async t => { await (yamlJob ||= window.jsyaml ? 1 : new Promise((ok, no) => document.head.append(h('script', { src: 'yaml.min.js', onload: ok, onerror: () => { yamlJob = null; no(Error('yaml')); } })))); return jsyaml.load(t); };
+const parseWords = async (name, text) => /\.ya?ml$/i.test(name) ? Lyrics.fromLyricsfile(await yaml(text)) : Lyrics.parseLRC(text);
 async function addFiles(list, play) {
   const files = [...list], isWords = f => /\.(lrc|txt|ya?ml)$/i.test(f.name), songs = files.filter(f => !isWords(f)), words = files.filter(isWords); let added = 0, skipped = 0, paired = 0;
-  for (const f of songs) {
+  let at = 0; for (const f of songs) {
+    if (++at > 1 && songs.length > 4) toast(`Adding ${at} of ${songs.length}`);
     if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v|mkv|3gp|avi|ogv|wma|amr)$/i.test(f.name)) { skipped++; continue; }
     const base = baseName(f.name), tags = await readTags(f).catch(() => ({})), list = Lyrics.guesses(base, tags), guess = list[0] || { title: base, artist: '' };
     const old = library.find(x => x.name === f.name && x.blob.size === f.size);
-    try { const rec = { id: old ? old.id : uid(), name: f.name, base, title: guess.title, artist: guess.artist, tags, looked: 0, video: /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v|mkv|3gp|avi|ogv)$/i.test(f.name), blob: new Blob([f], { type: f.type }), at: Date.now() }; await dbPut('files', rec); library = [rec, ...library.filter(x => x.id !== rec.id)]; added++; if (tags.lyrics) { const l = Lyrics.parseLRC(tags.lyrics); if (l.length) await dbPut('lyrics', { lines: l, plain: '', offset: 0, from: 'the file' }, 'f:' + rec.id); } }
+    try { const rec = { id: old ? old.id : uid(), name: f.name, base, title: guess.title, artist: guess.artist, tags, looked: 0, video: /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v|mkv|3gp|avi|ogv)$/i.test(f.name), blob: new Blob([f], { type: f.type }), at: Date.now() }; await dbPut('files', rec); if (notes[rec.id]) { delete notes[rec.id]; await dbPut('misc', notes, 'notes'); } library = [rec, ...library.filter(x => x.id !== rec.id)]; added++; if (tags.lyrics) { const l = Lyrics.parseLRC(tags.lyrics); if (l.length) await dbPut('lyrics', { lines: l, plain: '', offset: 0, from: 'the file' }, 'f:' + rec.id); } }
     catch (e) { toast(e && e.name === 'QuotaExceededError' ? 'This device is out of space for songs' : 'Could not save ' + f.name); break; }
   }
   if (added && navigator.storage && navigator.storage.persist) navigator.storage.persist();
   for (const w of words) {
     const song = library.find(x => x.base.toLowerCase() === baseName(w.name).toLowerCase()); if (!song) { skipped++; continue; }
-    try { const text = await w.text(), lines = parseWords(w.name, text); await dbPut('lyrics', lines.length ? { lines, offset: 0, from: w.name } : { lines: [], plain: text, offset: 0, from: w.name }, 'f:' + song.id); paired++; } catch { skipped++; }
+    try { const text = await w.text(), lines = await parseWords(w.name, text); await dbPut('lyrics', lines.length ? { lines, offset: 0, from: w.name } : { lines: [], plain: text, offset: 0, from: w.name }, 'f:' + song.id); paired++; } catch { skipped++; }
   }
   renderLibrary(); if (play && added) { const f = library[0]; openTab('music'); if (Room.role !== 'guest') playItem({ id: uid(), kind: 'file', fid: f.id, title: f.title, artist: f.artist, named: true, singer: $('#singer').value.trim() }); if (added === 1) return void lookUp(); }
   lookUp(); const say = []; if (added) say.push(`Added ${added} song${added > 1 ? 's' : ''}`); if (paired) say.push(`matched ${paired} lyrics file${paired > 1 ? 's' : ''}`); if (skipped) say.push(`skipped ${skipped} (not a song, or lyrics with no song of the same name)`);
@@ -259,11 +262,15 @@ async function addFiles(list, play) {
 }
 function songRow(f) {
   const s = { kind: 'file', fid: f.id, title: f.title, artist: f.artist, named: true };
-  return h('li', { className: 'song' }, h('b', {}, f.title), h('small', {}, [f.artist, f.video && 'Video', { yes: 'Lyrics ready', pick: 'Pick the lyrics when you play it', no: 'No lyrics found yet', now: 'Finding lyrics' }[f.ly]].filter(Boolean).join(', ')), h('div', { className: 'acts' }, h('button', { onclick: () => add(s) }, 'Add to queue'), h('button', { onclick: () => add(s, true) }, 'Sing now'), f.ly === 'yes' || f.ly === 'now' ? null : h('button', { onclick: () => getLyrics(f) }, 'Get lyrics'), h('button', { ariaLabel: 'Remove ' + f.title, onclick: async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); return; } await dbDel('files', f.id); await dbDel('lyrics', 'f:' + f.id); library = library.filter(x => x !== f); renderLibrary(); } }, 'Remove')));
+  return h('li', { className: 'song' }, h('b', {}, f.title), h('small', {}, [f.artist, f.video && 'Video', { yes: 'Lyrics ready', pick: 'Pick the lyrics when you play it', no: 'No lyrics found yet', now: 'Finding lyrics' }[f.ly]].filter(Boolean).join(', ')), h('div', { className: 'acts' }, h('button', { onclick: () => add(s) }, 'Add to queue'), h('button', { onclick: () => add(s, true) }, 'Sing now'), f.ly === 'yes' || f.ly === 'now' ? null : h('button', { onclick: () => getLyrics(f) }, 'Get lyrics'), h('button', { ariaLabel: 'Remove ' + f.title, onclick: async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); return; } await dbDel('files', f.id); await dbDel('lyrics', 'f:' + f.id); delete notes[f.id]; dbPut('misc', notes, 'notes').catch(() => { }); library = library.filter(x => x !== f); renderLibrary(); } }, 'Remove')));
 }
-function renderLibrary() { $('#getall').hidden = !library.some(f => f.ly !== 'yes');
+// Many songs can change at once, so the list is drawn at most once a frame, only while it is on screen, and unchanged rows are kept.
+let libJob = 0; const rows = new WeakMap();
+function renderLibrary() { if (!libJob) libJob = setTimeout(() => { libJob = 0; if (!$('#t-music').hidden) drawLibrary(); }, 30); }
+function rowFor(f) { const k = [f.title, f.artist, f.ly, f.video].join('\n'), o = rows.get(f); if (o && o.k === k) return o.el; const el = songRow(f); rows.set(f, { k, el }); return el; }
+function drawLibrary() { $('#getall').hidden = !library.some(f => f.ly !== 'yes');
   const t = $('#mq').value.trim().toLowerCase(), l = library.filter(f => `${f.artist} ${f.title}`.toLowerCase().includes(t));
-  $('#mq').hidden = library.length < 6; $('#library').replaceChildren(...l.map(songRow), ...(library.length && !l.length ? [h('li', {}, 'No songs match.')] : []));
+  $('#mq').hidden = library.length < 6; $('#library').replaceChildren(...l.map(rowFor), ...(library.length && !l.length ? [h('li', {}, 'No songs match.')] : []));
 }
 
 /* ---------- lyrics: find, choose, save ---------- */
@@ -287,9 +294,9 @@ async function askLyrics(title, artist, any) {
 async function fromRecord(r, others = []) {
   if (r.hasWordSync && !r.lyricsfile) r = await lrclib('get/' + r.id) || r;
   let lines = [];
-  if (r.hasWordSync && r.lyricsfile) try { lines = Lyrics.fromLyricsfile(jsyaml.load(r.lyricsfile)); } catch { }
+  if (r.hasWordSync && r.lyricsfile) try { lines = Lyrics.fromLyricsfile(await yaml(r.lyricsfile)); } catch { }
   if (!lines.length && r.syncedLyrics) lines = Lyrics.parseLRC(r.syncedLyrics);
-  if (lines.length && lines.some(l => l.est)) { let o = others.find(x => x !== r && x.hasWordSync); if (o) try { if (!o.lyricsfile) o = await lrclib('get/' + o.id) || o; if (o.lyricsfile) lines = Lyrics.borrowWords(lines, Lyrics.fromLyricsfile(jsyaml.load(o.lyricsfile))); } catch { } }
+  if (lines.length && lines.some(l => l.est)) { let o = others.find(x => x !== r && x.hasWordSync); if (o) try { if (!o.lyricsfile) o = await lrclib('get/' + o.id) || o; if (o.lyricsfile) lines = Lyrics.borrowWords(lines, Lyrics.fromLyricsfile(await yaml(o.lyricsfile))); } catch { } }
   return { lines, plain: r.plainLyrics || '', offset: 0, from: 'LRCLIB', rec: { t: r.trackName, a: r.artistName, d: r.duration } };
 }
 async function useRecord(r, c = cur, others = []) {
@@ -306,19 +313,22 @@ async function hunt(list, duration, loose) {
 }
 const mark = (fid, ly) => { const f = library.find(x => x.id === fid); if (!f || f.ly === ly) return; f.ly = ly; renderLibrary(); };
 const lengthOf = f => new Promise(ok => { const a = new Audio(), u = URL.createObjectURL(f.blob), end = v => { clearTimeout(t); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(v); }, t = setTimeout(() => end(0), 8000); a.preload = 'metadata'; a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0); a.src = u; });
+let notes = {}; const note = f => { notes[f.id] = { title: f.title, artist: f.artist, looked: f.looked }; return dbPut('misc', notes, 'notes').catch(() => { }); };
 /* finds lyrics for new songs in the background, so they are ready, even offline, when you sing */
 let looking = false;
 async function lookUp() {
   if (looking) return; looking = true;
   try {
-    for (const k of await db('lyrics', 'readonly', o => o.getAllKeys())) if (String(k).startsWith('f:')) mark(String(k).slice(2), 'yes');
+    const ready = new Set();
+    for (const k of await db('lyrics', 'readonly', o => o.getAllKeys())) if (String(k).startsWith('f:')) ready.add(String(k).slice(2));
+    for (const f of library) if (ready.has(f.id)) f.ly = 'yes'; renderLibrary();
     for (;;) {
       const f = library.find(x => !x.ly && Date.now() - (x.looked || 0) > 3 * 864e5); if (!f || navigator.onLine === false) break; f.ly = 'now'; renderLibrary();
       const list = Lyrics.guesses(f.base, f.tags || {}); if (!f.tags && f.artist) list.unshift({ artist: f.artist, title: f.title });
       let res; try { res = await hunt(list, await lengthOf(f)); } catch { f.ly = ''; renderLibrary(); break; }   // no connection: try again later
       if (!library.includes(f)) continue; const had = await dbGet('lyrics', 'f:' + f.id);
       if (had) f.ly = 'yes'; else if (res.best) { const got = await fromRecord(res.best, res.others); if (got.lines.length) { await dbPut('lyrics', strip(got), 'f:' + f.id); f.ly = 'yes'; if (!f.tags || !f.tags.title) { f.title = res.best.trackName; f.artist = res.best.artistName; if (cur && cur.fid === f.id) { Object.assign(cur, { title: f.title, artist: f.artist }); showNow(); } } } } else f.ly = res.choices.length ? 'pick' : 'no';
-      f.looked = f.ly === 'yes' ? 0 : Date.now(); await dbPut('files', { ...f, ly: undefined }); renderLibrary(); if (cur && cur.fid === f.id && f.ly === 'yes' && (!lyr || !lyr.lines.length)) findLyrics(); await nap(400);
+      f.looked = f.ly === 'yes' ? 0 : Date.now(); await note(f); renderLibrary(); if (cur && cur.fid === f.id && f.ly === 'yes' && (!lyr || !lyr.lines.length)) findLyrics(); await nap(400);
     }
   } catch { } finally { looking = false; }
 }
@@ -392,7 +402,7 @@ function renderWords() {
   } }, h('h2', {}, 'Find lyrics online'), h('label', { className: 'who' }, 'Song', h('input', { name: 'song', value: say.title, autocomplete: 'off' })), h('label', { className: 'who' }, 'Artist', h('input', { name: 'artist', value: say.artist, autocomplete: 'off' })), h('button', { className: 'main' }, 'Find lyrics'));
   const web = h('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent(`${say.artist} ${say.title} lyrics`.trim()), target: '_blank', rel: 'noopener' }, 'Search the web instead, then paste them here');
   const own = h('button', { onclick: () => typeWords((lyr && lyr.plain) || lyr.lines.map(l => l.text).join('\n')) }, lyr.lines.length ? 'Time it myself' : 'Type or paste lyrics');
-  const file = h('button', { onclick: () => h('input', { type: 'file', accept: '.lrc,.txt,.yaml', onchange: async e => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let lines = []; try { lines = parseWords(f.name, text); } catch { } if (lines.length) { setLyrics({ lines, offset: 0, from: f.name }); saveLyrics(); } else typeWords(text); } }).click() }, 'Open an .lrc file');
+  const file = h('button', { onclick: () => h('input', { type: 'file', accept: '.lrc,.txt,.yaml', onchange: async e => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let lines = []; try { lines = await parseWords(f.name, text); } catch { } if (lines.length) { setLyrics({ lines, offset: 0, from: f.name }); saveLyrics(); } else typeWords(text); } }).click() }, 'Open an .lrc file');
   if (lyr.state === 'looking') return box.replaceChildren(h('p', {}, 'Looking for lyrics online'));
   if (lyr.state === 'choose') return box.replaceChildren(hunting, lyr.error ? h('p', { role: 'status' }, lyr.error) : lyr.choices.length ? h('h2', {}, 'Pick the right lyrics') : lyr.asked ? h('p', { role: 'status' }, 'Nothing found. Try only the song name, or another spelling.') : h('p', {}, 'No lyrics found for this song yet.'),
     lyr.choices.length ? h('p', {}, `This song is ${fmt(P.dur())} long. The closest length usually fits best. Your pick is saved in the app.`) : '',
@@ -404,7 +414,7 @@ function renderWords() {
   box.replaceChildren(h('h2', {}, 'Lyrics timing'), h('p', {}, lyr.rough ? 'The timing is a rough guess, because these lyrics came without times.' : lyr.heard === 'yes' ? 'Singify listened to this recording and lined the words up with the voice.' : est ? 'Each line is timed. The words inside a line are spread by length, so they can run slightly ahead or behind.' : 'Every word is timed.'),
     canHear() ? h('div', { className: 'btns' }, h('button', { onclick: () => listen(true) }, 'Listen to the song and line up'), lyr.orig ? h('button', { onclick: unhear }, 'Undo') : null) : cur.kind === 'yt' ? h('p', {}, 'YouTube does not let apps hear its sound, so use the button below if the words are early or late.') : '',
     h('div', { className: 'step' }, h('span', {}, 'Words'), h('button', { ariaLabel: 'Earlier', onclick: () => nudge(-0.2) }, '−'), off, h('button', { ariaLabel: 'Later', onclick: () => nudge(0.2) }, '+')),
-    h('button', { className: alignMode ? 'main' : '', onclick: () => { alignMode = !alignMode; renderWords(); } }, alignMode ? 'Now tap a line as it starts' : 'Line up with this video'),
+    h('button', { className: alignMode ? 'main' : '', onclick: () => { alignMode = !alignMode; renderWords(); } }, alignMode ? 'Now tap a line as it starts' : cur && cur.kind === 'yt' ? 'Line up with this video' : 'Line up with this song'),
     h('div', { className: 'btns' }, h('button', { onclick: () => { lyr.state = 'choose'; lyr.choices = []; renderWords(); $('#words form').requestSubmit(); } }, 'Find other lyrics'), own, file, h('button', { onclick: () => download(`${cur.artist ? cur.artist + ' - ' : ''}${cur.title}.lrc`, Lyrics.toLRC(lyr.lines, lyr.offset)) }, 'Save as .lrc')),
     h('div', { id: 'rows' }, lyr.lines.map(l => h('button', { className: 'lrow', dir: 'auto', onclick: () => { if (alignMode) { lyr.offset = Math.round((P.time() - l.start) * 100) / 100; lyr.lined = true; $('#first').hidden = true; alignMode = false; saveLyrics(); layPages(); Room.words(); renderWords(); toast('Lined up. The app remembers this for next time.'); } else P.seek(l.start + lyr.offset - 0.3); } }, l.text))));
 }
@@ -431,7 +441,7 @@ function renderTap(box) {
 }
 
 /* ---------- the stage, every frame ---------- */
-let rowNow = -1, wordEls = [], seeking = false, lastUi = 0;
+let lastFrame = 0, rowNow = -1, wordEls = [], seeking = false, lastUi = 0;
 const RTL = /[\u0590-\u08ff]/;
 // Syllables timed separately still belong to one word, so keep them on one line.
 const group = ws => ws.reduce((a, w, i) => { const p = ws[i - 1]; if (p && !/\s$/.test(p.t) && !/[\u3040-\u9fff]/.test(p.t)) a[a.length - 1].push(w); else a.push([w]); return a; }, []);
@@ -448,13 +458,13 @@ function fit() {
 }
 let per = 0; new ResizeObserver(() => { const n = perScreen(); if (n !== per && pageList.length) { per = n; layPages(); } else if (!stage.classList.contains('layered')) fit(); }).observe($('#lyr'));
 function frame(now) {
-  requestAnimationFrame(frame); const t = P.time();
+  requestAnimationFrame(frame); if (now - lastFrame < 10) return; lastFrame = now; const t = P.time();   // 120 Hz screens: 60 a second is plenty and saves battery
   if (cur && pageList.length && !stage.classList.contains('break')) {
     const song = t - lyr.offset, x = voiceTick(song, now); let n = -1; for (let i = 0; i < pageList.length && pageList[i].show <= x; i++) n = i;
     if (n < 0) n = 0; if (n !== pageNow) drawPage(n);
     for (const w of wordEls) { const p = x >= w[0].e ? 106 : x <= w[0].s ? 0 : (x - w[0].s) / Math.max(0.01, w[0].e - w[0].s) * 100; if (p !== w[2]) { w[1].style.setProperty('--p', p.toFixed(1) + '%'); w[2] = p; } }
     const pg = pageList[n], wait = pg.start - song, gap = n ? pg.start - pageList[n - 1].end : pg.start, dots = $('#dots');
-    const on = wait > 0 && gap > 4 && wait < 4; dots.className = on ? 'on' : ''; if (on) [...dots.children].forEach((d, i) => d.className = wait <= i ? 'off' : '');
+    const on = wait > 0 && gap > 4 && wait < 4; if (dots.className !== (on ? 'on' : '')) dots.className = on ? 'on' : ''; if (on) [...dots.children].forEach((d, i) => d.className = wait <= i ? 'off' : '');
     scoreTick(song, now);
     if (now - lastUi > 200) { let r = -1; for (let i = 0; i < lyr.lines.length && lyr.lines[i].start <= x + 0.05; i++) r = i; if (r !== rowNow && $('#rows')) { rowNow = r; [...$('#rows').children].forEach((e, i) => e.classList.toggle('on', i === r)); const e = $('#rows').children[r]; if (e && playing && !alignMode) { const b = $('#t-words'); b.scrollTop = e.offsetTop - b.offsetTop - b.clientHeight / 2; } } }
   }
@@ -465,7 +475,7 @@ function frame(now) {
 /* ---------- microphone, points and milestones ---------- */
 let mic = null, micAc, micNode, micGain, sc = null, tune = null, lastS = 0, plugged = '';
 const micBuf = new Float32Array(2048), OUTSIDE = /usb|wired|headset|headphone|external|line|jack|audio interface|karaoke/i, points = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
-async function micOn(id, auto) {
+async function micOn(id, auto, quiet) {
   micOff(); if (navigator.audioSession) try { navigator.audioSession.type = 'play-and-record'; } catch { }   // iPhone: keep the music on while the mic is on
   let list = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'audioinput'), want = list.find(d => d.deviceId === id) || list.find(d => OUTSIDE.test(d.label) && !/earpiece/i.test(d.label));
   // The phone's own mic needs the music filtered out of it. A plugged-in mic sounds best left alone.
@@ -478,9 +488,10 @@ async function micOn(id, auto) {
   const src = micAc.createMediaStreamSource(mic); src.connect(micNode); src.connect(micGain); micGain.connect(micAc.destination); mic.src = src;
   const now = mic.getAudioTracks()[0]; now.onended = () => { if ($('#mic').checked) micOn('', true); };
   $('#micsel').replaceChildren(...list.map((d, i) => h('option', { value: d.deviceId, selected: d.label === now.label }, d.label || `Microphone ${i + 1}`))); $('#microw').hidden = false; plugged = list.map(d => d.label).join('|');
-  toast(auto ? `Now using ${now.label || 'the microphone'}` : `Listening with ${now.label || 'your microphone'}. Points start with the next line.`); learnTune();
+  if (!quiet) toast(auto ? `Now using ${now.label || 'the microphone'}` : `Listening with ${now.label || 'your microphone'}. `); learnTune();
 }
 function micOff() { heard = null; if (!mic) return; if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch { } mic.src.disconnect(); micGain.disconnect(); mic.getTracks().forEach(t => { t.onended = null; t.stop(); }); mic = null; }
+let micRest = null; document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mic) { micRest = $('#micsel').value; micOff(); } } else if (micRest !== null) { const id = micRest; micRest = null; if ($('#mic').checked) micOn(id, true, true); } });
 $('#mic').onchange = e => { S.mic = e.target.checked; keep(); if (S.mic) micOn(''); else { micOff(); sc = null; hud(); $('#microw').hidden = true; } };
 $('#micsel').onchange = e => micOn(e.target.value, true);
 $('#follow').onchange = e => { S.follow = e.target.value; keep(); if (held) { letGo(); P.play(); } if (S.follow === 'wait' && Room.role) toast('The music cannot wait while a room is open, so only the lyrics will'); };
@@ -557,12 +568,14 @@ const cv = $('#backdrop'), g = cv.getContext('2d'), still = matchMedia('(prefers
 const spots = Array.from({ length: 84 }, (_, i) => ({ a: i * 2.399, y: (i % 12) / 11, c: ['#ffd63d', '#ffc9d3', '#c6efd8', '#c4e4fb'][i % 4] }));
 function backdrop(now) {
   if (document.hidden) return; let kind = S.wall === 'own' && !own ? 'plasma' : WALLS[S.wall] ? S.wall : 'plasma'; if (kind === 'own') return;
+  if (document.body.classList.contains('idle') && ['video', 'yt'].includes(stage.dataset.src) && (stage.dataset.view === 'video' || (stage.dataset.src === 'video' && stage.dataset.view === 'over'))) return;   // a video covers it completely
+  const every = saving() ? (playing ? 33 : 66) : playing ? 0 : 33; if (now - lastWall < every - 4) return; lastWall = now;
   if (WALLS[kind].glsl) {
     if (still.matches && bgDone === kind) return; const s = [0, 0, 0, 0];
     if (analyser && playing && cur && cur.kind !== 'yt' && cur.kind !== 'remote') { analyser.getByteFrequencyData(lvl); const band = (a, b) => { let v = 0; for (let i = a; i < b; i++) v += lvl[i]; return v / (b - a) / 255; }; s[0] = band(1, 4); s[1] = band(6, 30); s[2] = band(50, 130) * 1.6; }
     else if (playing) { const v = heard ? Math.min(1, heard.rms * 7) : 0; s[0] = 0.32 + 0.3 * Math.pow(0.5 + 0.5 * Math.sin(now / 1000 * 6.3), 3) + v * 0.3; s[1] = 0.25 + v * 0.5; s[2] = 0.2 + v * 0.4; }
     else s[0] = 0.12 + 0.08 * Math.sin(now / 1400);
-    avg += (s[0] - avg) * 0.03; s[3] = Math.max(0, Math.min(1, (s[0] - avg) * 5)); if (Live.draw(kind, now, s, still.matches)) { bgDone = kind; cv.hidden = true; $('#live').hidden = false; return; } kind = 'curtain';
+    avg += (s[0] - avg) * 0.03; s[3] = Math.max(0, Math.min(1, (s[0] - avg) * 5)); if (Live.draw(kind, now, s, still.matches, every)) { bgDone = kind; cv.hidden = true; $('#live').hidden = false; return; } kind = 'curtain';
   }
   cv.hidden = false; $('#live').hidden = true; if (now - lastBg < 33 || ((still.matches || kind === 'plain') && bgDone === kind)) return; lastBg = now; bgDone = kind;
   if (analyser && playing) { analyser.getByteFrequencyData(lvl); let s = 0; for (let i = 1; i < 8; i++) s += lvl[i]; punch += (Math.max(0, s / 7 / 255 - 0.45) - punch) * 0.35; } else punch *= 0.9;
@@ -576,6 +589,10 @@ function backdrop(now) {
   g.fillStyle = '#06343a'; g.fillRect(0, 0, 320, 180);
   for (const s of spots) { const a = s.a + t * 0.22, z = Math.cos(a); if (z < 0.05) continue; g.globalAlpha = z * (0.35 + punch); g.fillStyle = s.c; g.beginPath(); g.ellipse(160 + Math.sin(a) * 175, 12 + s.y * 156, 3 + 5 * z, 4 + 3 * z, 0.3 * Math.sin(a), 0, 7); g.fill(); } g.globalAlpha = 1;
 }
+// Battery: fewer wallpaper frames while nothing plays, and fewer still when the battery is low.
+let lastWall = 0, low = false; const saving = () => S.eco === 'on' || (S.eco !== 'off' && low);
+if (navigator.getBattery) navigator.getBattery().then(b => { const see = () => { low = !b.charging && b.level <= 0.2; }; see(); b.addEventListener('levelchange', see); b.addEventListener('chargingchange', see); }).catch(() => { });
+$('#eco').value = S.eco || 'auto'; $('#eco').onchange = e => { S.eco = e.target.value; keep(); };
 let own = null, ownUrl; Live.start($('#live'));
 const LIVE = Object.keys(WALLS).filter(k => WALLS[k].glsl);
 function setWall(id, quiet) { S.wall = id; keep(); const w = $('#wall'); w.classList.add('swap'); setTimeout(() => { setBg(); w.classList.remove('swap'); }, 260); if (!quiet) toast(WALLS[id].name); }
@@ -615,7 +632,7 @@ for (const n of ['pointerup', 'pointercancel']) $('#lyr').addEventListener(n, e 
 $('#lyr').addEventListener('wheel', e => { if (!stage.classList.contains('layered')) return; e.preventDefault(); setLay({ s: between(S.lay.s - Math.sign(e.deltaY) * 6, 40, 220) }); }, { passive: false });
 
 /* ---------- controls ---------- */
-function openTab(n) { $$('nav [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === n)); $$('.tab').forEach(t => t.hidden = t.id !== 't-' + n); if (n === 'words') rowNow = -1; }
+function openTab(n) { $$('nav [role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === n)); $$('.tab').forEach(t => t.hidden = t.id !== 't-' + n); if (n === 'words') rowNow = -1; if (n === 'music') drawLibrary(); }
 $$('nav [role=tab]').forEach(b => b.onclick = () => openTab(b.dataset.t));
 $('#play').onclick = () => playing ? P.pause() : P.play(); $('#restart').onclick = () => { P.seek(0); sc = null; P.play(); };
 $('#skip').onclick = () => cur && queue.length ? next() : cur ? stop() : next();
@@ -678,22 +695,37 @@ addEventListener('hashchange', invited);
 
 /* ---------- show on a TV ---------- */
 S.tv = false;   // each visit starts without a TV
+let casts = null, picking = 0, wasOn = false, tvName = '';   // casts: Google Cast TVs on this Wi-Fi, null while looking
+const inApp = () => window.Droid && Droid.tv;
+function pickTv(open) { picking = Date.now(); wasOn = playing; if (!open()) { picking = 0; drawTv('This phone would not open that. Follow the steps below.'); } }
+function fillTv() { S.tv = true; keep(); picking = 0; $('#tvdlg').close(); $('#tvbtn').classList.add('live'); if (!document.body.classList.contains('fullmode')) full(true); if (wasOn && !playing && cur) P.play(); wasOn = false; }
 function drawTv(note) {
-  const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(navigator.userAgent), li = (...t) => h('li', {}, ...t.map((x, i) => i % 2 ? h('b', {}, x) : x));
-  const steps = apple ? [li('Swipe down from the top right corner to open Control Centre.'), li('Tap ', 'Screen Mirroring', ' (two overlapping rectangles) and pick your TV or Apple TV.'), li('Come back to Singify and turn the phone sideways.')]
-    : window.Droid || android ? [li('Swipe down twice from the top of the screen.'), li('Tap ', 'Smart View', ' on a Samsung, or ', 'Cast', ' or ', 'Screen share', ' on other phones, then pick your TV.'), li('Come back to Singify.')]
-      : [li('In Chrome, open the menu with three dots at the top right.'), li('Choose ', 'Cast, save and share', ', then ', 'Cast', ', and pick your TV. An HDMI cable works too.')];
-  $('#tvbody').replaceChildren(h('p', {}, 'The TV shows everything: the video, the words and the singers’ faces. The TV and this device must be on the same Wi-Fi.'),
-    window.Droid && Droid.tv ? h('button', { type: 'button', className: 'main', onclick: () => { if (!Droid.tv()) drawTv('This phone would not open its list of TVs. Follow the steps below.'); else drawTv(); } }, 'Choose your TV') : '', note ? h('p', { role: 'status' }, note) : '',
-    h('b', {}, window.Droid && Droid.tv ? 'If your TV does not come up' : 'How to connect'), h('ol', {}, steps),
-    h('button', { type: 'button', onclick: () => { S.tv = true; keep(); $('#tvdlg').close(); if (!document.body.classList.contains('fullmode')) full(true); } }, 'Fill the TV with the song'),
-    h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: !!S.tv, onchange: e => { S.tv = e.target.checked; keep(); drawTv(); } }), 'The sound is coming from the TV'),
-    S.tv ? h('label', { className: 'lag' }, h('span', {}, 'TV sound delay ', h('output', { id: 'olag' }, tvLag().toFixed(2) + ' s')), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: tvLag(), oninput: e => { S.tvlag = +e.target.value; keep(); $('#olag').textContent = S.tvlag.toFixed(2) + ' s'; } }), h('small', {}, 'TVs play sound a little late. If the app says you sing late, raise this. With a cable, set it to 0.')) : '');
+  const ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/.test(ua), samsung = inApp() ? /samsung/i.test(Droid.maker()) : android, li = (...t) => h('li', {}, ...t.map((x, i) => i % 2 ? h('b', {}, x) : x));
+  const ol = (...x) => h('ol', {}, x), one = casts && casts.length === 1 ? casts[0] : null, back = !S.tv && picking && note === undefined;
+  const mobile = navigator.connection && navigator.connection.type === 'cellular';
+  const once = [li('In Smart View, tap the ', 'three dots', ', then ', 'Settings', '.'), li('Open ', 'Labs', ' and turn on ', 'Chromecast support', '.'), li('Go back. The TV is now in the list. You only do this once.')];
+  const lag = S.tv ? h('label', { className: 'lag' }, h('span', {}, 'TV sound delay ', h('output', { id: 'olag' }, tvLag().toFixed(2) + ' s')), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: tvLag(), oninput: e => { S.tvlag = +e.target.value; keep(); $('#olag').textContent = S.tvlag.toFixed(2) + ' s'; } }), h('small', {}, 'TVs play sound a little late. If the app says you sing late, raise this. With a cable, set it to 0.')) : '';
+  const choose = inApp() ? h('button', { type: 'button', className: S.tv || back ? '' : 'main', onclick: () => pickTv(() => Droid.tv()) }, S.tv ? 'Change or disconnect the TV' : 'Choose your TV') : '';
+  const fill = h('button', { type: 'button', className: S.tv || back ? 'main' : '', onclick: fillTv }, 'Fill the TV with the song');
+  const sound = h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: !!S.tv, onchange: e => { S.tv = e.target.checked; keep(); drawTv(null); } }), 'The sound is coming from the TV');
   $('#tvbtn').classList.toggle('live', !!S.tv);
+  if (S.tv) return $('#tvbody').replaceChildren(h('p', { role: 'status' }, tvName ? 'Connected to ' + tvName : 'Playing on the TV'), note ? h('p', { role: 'status' }, note) : '', fill, lag, choose, sound);
+  const found = !inApp() ? '' : h('div', { className: 'note', ariaLive: 'polite' }, h('b', {}, 'Google Cast TVs on your Wi-Fi'), casts === null ? h('p', {}, 'Looking') : casts.length ? h('ul', {}, casts.map(c => h('li', {}, h('b', {}, c.name), c.model && c.model !== c.name ? h('small', {}, c.model) : ''))) : h('p', {}, 'None found. The TV may use Miracast instead: open Screen Share, Miracast or Cast on the TV, then tap Choose your TV.'));
+  const castHelp = !inApp() || !casts || !casts.length ? '' : h('details', { open: !!picking }, h('summary', {}, `If ${one ? one.name : 'the TV'} is not in the list`), samsung ? ol(...once) : h('p', {}, 'Swipe down twice from the top of the screen and tap Cast or Screen share.'), h('p', {}, 'Or use Google’s own app: tap the TV there, then Cast my screen.'), h('button', { type: 'button', onclick: () => pickTv(() => Droid.home()) }, 'Open Google Home'));
+  const steps = apple ? ol(li('Swipe down from the top right corner to open Control Centre.'), li('Tap ', 'Screen Mirroring', ' and pick your TV or Apple TV. The TV needs AirPlay: iPhones cannot mirror to a TV that only has Google Cast.'), li('Come back to Singify and turn the phone sideways.'))
+    : android ? ol(li('Swipe down twice from the top of the screen.'), li('Tap ', 'Smart View', ' on a Samsung, or ', 'Cast', ' or ', 'Screen share', ' on other phones, then pick your TV.'), li('Come back to Singify.'))
+      : ol(li('In Chrome, open the menu with three dots at the top right.'), li('Choose ', 'Cast, save and share', ', then ', 'Cast', '.'), li('Pick your TV. Under ', 'Sources', ' choose this tab for the best sound.'));
+  $('#tvbody').replaceChildren(h('p', {}, 'The TV shows everything: the video, the words and the singers’ faces.'),
+    mobile ? h('p', { role: 'status' }, 'This phone is on mobile data. Connect it to the same Wi-Fi as the TV.') : '', note ? h('p', { role: 'status' }, note) : '',
+    ...(back ? [h('p', { role: 'status' }, 'Can you see Singify on the TV?'), fill] : []), choose, found, castHelp,
+    inApp() ? h('details', {}, h('summary', {}, 'Connect from the phone’s own menu'), steps) : h('div', {}, h('b', {}, android && samsung ? 'How to connect' : 'How to connect'), steps),
+    !inApp() && android ? h('details', {}, h('summary', {}, 'Samsung phone, Google Cast TV'), ol(...once)) : '', ...(back ? [] : [fill]), sound);
 }
-$('#tvbtn').onclick = () => { drawTv(); $('#tvdlg').showModal(); }; $('#tvbtn').classList.toggle('live', !!S.tv);
-// The Android app says when a TV is connected or gone
-window.lungsTv = on => { if (!!S.tv === on && !on) return; S.tv = on; keep(); $('#tvbtn').classList.toggle('live', on); if ($('#tvdlg').open) $('#tvdlg').close(); if (on && cur) full(true); toast(on ? 'Connected to the TV' : 'The TV is disconnected'); };
+$('#tvbtn').onclick = () => { if (Date.now() - picking > 18e4) picking = 0; if (inApp()) { casts = null; Droid.look(); } drawTv(); $('#tvdlg').showModal(); };
+// The Android app reports: TVs it can see, a TV connecting or leaving, and this app coming back into view
+window.lungsCasts = l => { casts = l.slice(0, 8).map(c => ({ name: String(c.name).slice(0, 60), model: String(c.model || '').slice(0, 60) })); if ($('#tvdlg').open && !S.tv) drawTv(); };
+window.lungsTv = (on, name) => { tvName = on ? name || '' : ''; if (!on && !S.tv) return; S.tv = on; keep(); $('#tvbtn').classList.toggle('live', on); if (on) { if (cur) fillTv(); else { picking = 0; $('#tvdlg').close(); } } else if ($('#tvdlg').open) drawTv(); toast(on ? 'Connected to ' + (tvName || 'the TV') : 'The TV is disconnected'); };
+window.lungsHere = () => { if (!picking) return; if (Date.now() - picking > 18e4) return void (picking = 0); if (S.tv) { if (wasOn && !playing && cur) P.play(); wasOn = false; picking = 0; } else { drawTv(); if (!$('#tvdlg').open) $('#tvdlg').showModal(); } };
 
 /* ---------- called by the Android app ---------- */
 window.lungsShared = t => { openTab('find'); $('#q').value = linkId(t) ? (t.match(/https?:\/\/\S+/) || [t])[0] : t.slice(0, 200); search(); };
@@ -708,6 +740,9 @@ $('#settings').onclose = () => { const had = S.key; S.key = $('#key').value.trim
 function applyLook() { document.documentElement.style.setProperty('--sung', S.hue); document.documentElement.style.setProperty('--fs', S.size / 100); $('#hue').replaceChildren(...Object.entries(HUES).map(([n, c]) => { const b = h('button', { type: 'button', role: 'radio', ariaLabel: n, ariaChecked: String(S.hue === c), onclick: () => { S.hue = c; keep(); applyLook(); } }); b.style.background = c; return b; })); }
 $('#safe').onchange = e => { S.safe = e.target.checked; keep(); }; $('#nlines').onchange = e => { S.nlines = +e.target.value; keep(); layPages(); }; $('#size').oninput = e => { S.size = +e.target.value; keep(); applyLook(); };
 $('#ownfile').onchange = async e => { const f = e.target.files[0]; if (!f) return; loadOwn(f); await dbPut('misc', f, 'bg').catch(() => { }); };
+
+/* ---------- buttons on headsets, keyboards and the lock screen ---------- */
+if ('mediaSession' in navigator) for (const [a, f] of [['play', () => P.play()], ['pause', () => P.pause()], ['nexttrack', () => Room.role !== 'guest' && next()], ['previoustrack', () => P.seek(0)]]) try { navigator.mediaSession.setActionHandler(a, f); } catch { }
 
 /* ---------- iPhone and iPad ---------- */
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -728,7 +763,7 @@ for (const [id, k] of [['safe', 'safe'], ['kver', 'kver'], ['turns', 'turns'], [
 for (const [id, k] of [['nlines', 'nlines'], ['size', 'size'], ['sort', 'sort'], ['vol', 'vol'], ['singer', 'singer']]) $('#' + id).value = S[k];
 $('#follow').value = S.follow || 'voice'; $('#fix').checked = S.fix !== false; names(); applyLook(); openTab('find'); setSrc('none'); renderQueue(); renderFound(); renderWords(); idle(); renderRoom(); requestAnimationFrame(frame);
 { const r = load('room', null); if (r && r.code && Date.now() - r.at < 4 * 36e5) Room.begin(r.role, r.code, r.sound); }
-dbAll('files').then(l => { library = l.sort((a, b) => b.at - a.at); renderLibrary(); lookUp(); }).catch(() => toast('This browser is not letting the app save songs. Private windows do that.'));
+Promise.all([dbAll('files'), dbGet('misc', 'notes').catch(() => null)]).then(([l, n]) => { notes = n || {}; library = l.map(f => Object.assign(f, notes[f.id])).sort((a, b) => b.at - a.at); renderLibrary(); lookUp(); }).catch(() => toast('This browser is not letting the app save songs. Private windows do that.'));
 dbGet('misc', 'bg').then(b => b && loadOwn(b)).catch(() => { });
 invited();
 if (S.mic && navigator.mediaDevices) { $('#mic').checked = true; addEventListener('pointerdown', () => { if (!mic && $('#mic').checked) micOn('', false); }, { once: true }); }
