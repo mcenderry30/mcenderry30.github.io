@@ -156,6 +156,7 @@ dialog label:not(.tick){display:grid;grid-template-columns:150px minmax(0,1fr);a
 #laybtn{position:absolute;right:10px;bottom:10px;background:var(--deep);z-index:2}#layer{position:absolute;right:10px;bottom:62px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:2}
 #layer p{font-size:14px;color:var(--soft)}#layer>label:not(.tick){display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}#layer .btns button{padding:0 10px}
 #stage.break :is(#laybtn,#layer),.idle :is(#laybtn,#layer){display:none}
+#side header button{flex:none}@media(min-width:981px){#side header{gap:6px}#side header h1{font-size:21px}#side header button{padding:0 7px;font-size:14px}}
 /* singers on screen */
 #stage{grid-area:1/1}#bar{grid-row:3;grid-column:1/-1}
 #faces{pointer-events:none;overflow:hidden}#facebox{pointer-events:auto;display:flex;gap:8px;cursor:pointer}
