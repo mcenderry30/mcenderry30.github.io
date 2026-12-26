@@ -115,6 +115,13 @@
     return out;
   }
 
+  // Words without any times: share them out over the parts of the song where somebody sings. A starting point, not exact.
+  function spread(plain, dur, act) {
+    const rows = plain.replace(/\[[^\]]*\]/g, '').split('\n').map(x => x.trim()).filter(Boolean); if (!rows.length || !dur) return [];
+    const N = 400, w = Array.from({ length: N }, (_, i) => { const x = (i + 0.5) / N; return act ? Math.max(0, act(x * dur) - 0.35) : x > 0.07 && x < 0.95 ? 1 : 0; }), sum = w.reduce((a, b) => a + b, 0) || 1, size = rows.map(t => tokens(t).reduce((a, k) => a + weight(k), 0) + 1.2), all = size.reduce((a, b) => a + b, 0);
+    const at = f => { let c = 0; for (let i = 0; i < N; i++) { c += w[i]; if (c >= f * sum) return i / N * dur; } return dur; }; let c = 0; return finish(rows.map((text, i) => { const start = at(c / all + 1e-6); c += size[i]; return { start: start + i * 0.001, end: null, text, words: null }; }));
+  }
+
   const stamp = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); };
   function toLRC(lines, offset = 0) {
     return lines.map(l => `[${stamp(l.start + offset)}]` + (l.est ? l.text
@@ -162,6 +169,36 @@
     }).sort((a, b) => b.s - a.s);
   }
 
-  const api = { parseLRC, fromLyricsfile, finish, pages, toLRC, cleanTitle, rank, tokens, borrowWords };
+  // File names are messy: track numbers, bitrates, download sites, video ids. Work out what the song could be.
+  function tidyName(n) {
+    return n.replace(/_/g, ' ').replace(/%20/g, ' ').replace(/^\s*[\[(]?\d{1,3}[\])]?\s*[.)\-–]+\s*|^\s*\d{1,2}\s+(?=\D)/, '')
+      .replace(/[\[(][\w-]{11}[\])]\s*$/, m => (/\d/.test(m) && /[a-z]/.test(m) && /[A-Z]/.test(m) ? '' : m)).replace(/-[\w-]{11}(?=-\d{2,3}k\b)/i, '')
+      .replace(/[\[(][^\])]*(kbps|\b\d{2,3}\s?k\b|\b\d{3,4}p\b|\bkb\b|mp3|\bhq\b|\.(com|net|org|is|pm|co|me|info|cc|to|io|ru)\b)[^\])]*[\])]/gi, ' ')
+      .replace(/\b(www\.)?[\w-]+\.(com|net|org|is|pm|cc|info|biz|me|co\.za|to|io|ru)\b/gi, ' ').replace(/\b(32|48|64|70|96|128|160|192|256|320)\s?k(bps)?\b|\b\d{3,4}p\b/gi, ' ').replace(/[-\s]+(128|192|256|320)\s*$/, ' ')
+      .replace(/\b(y2mate|ytmp3|mp3juices?|tubidy|savefrom|snaptube|fakaza|zamusic|free download|mp3 download|download)\b/gi, ' ').replace(/[-\s]+\d{4,}\s*$/, ' ').replace(/\(\d\)\s*$/, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–.]+|[\s\-–.]+$/g, '').trim();
+  }
+  // The plain name of a song, without words that only describe the upload or the version
+  const bare = t => t.replace(/[\[(][^\])]*[\])]/g, ' ').replace(/\bofficial\b.*$/i, ' ').replace(/\b(music video|lyrics? video|video clip|video|audio|lyrics?|visuali[sz]er|acoustic|live|remix|cover|version|edit|extended|sped up|slowed|reverb|remaster(ed)?|\d{4} remaster(ed)?|hd|hq|4k|karaoke|instrumental|performance|session|prod\.? .*)\b/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–—|,.]+|[\s\-–—|,.]+$/g, '').trim();
+  const junkTag = s => !s || /^(unknown|track|audio|untitled|various)\b|\.(com|net|org|is|pm|cc)\b|^\d+$/i.test(s.trim());
+  function guesses(base, tags = {}) {
+    const out = [], put = (artist, title) => { artist = (artist || '').trim(); title = (title || '').trim(); if (title && !out.some(g => norm(g.artist) === norm(artist) && norm(g.title) === norm(title))) out.push({ artist, title }); };
+    if (tags.title && !junkTag(tidyName(tags.title))) { const c = cleanTitle(tidyName(tags.title), ''); if (!junkTag(tags.artist)) put(cleanTitle(tidyName(tags.artist), '').title, /\s[-–—]\s/.test(tags.title) ? c.title : c.title); put(c.artist, c.title); }
+    const t = tidyName(base || ''), c = cleanTitle(t, ''); let parts = c.artist ? [c.artist, c.title] : c.title.split(/\s*[-–—]\s*/).filter(Boolean); if (parts.length > 2) parts = [parts[0], parts.slice(1).join(' ')];
+    if (parts.length === 2) { put(parts[0], cleanTitle(parts[1], '').title); put(parts[1], parts[0]); } put('', c.artist ? c.artist + ' ' + c.title : c.title.replace(/[-–—]/g, ' '));
+    for (const g of [...out]) { const t2 = bare(g.title); if (t2.length > 1 && t2 !== g.title) { const a2 = bare(g.artist) || g.artist, i = out.indexOf(g); if (!out.some(x => norm(x.artist) === norm(a2) && norm(x.title) === norm(t2))) out.splice(/official|video|audio|lyric/i.test(g.title) ? i : i + 1, 0, { artist: a2, title: t2 }); } }
+    return out;
+  }
+  // Which of these records is the song? Sure only when names agree, and the length too if the artist is not known.
+  function pick(records, list, duration, loose = 20) {
+    const seen = new Map(), whole = new Set(norm(list.map(g => g.artist + ' ' + g.title).sort((a, b) => b.length - a.length)[0] || '').split(' '));
+    for (const g of list) for (const x of rank(records, { ...g, duration })) {
+      const d = duration ? Math.abs((x.r.duration || 0) - duration) : 0, toks = [...new Set(norm(x.r.artistName + ' ' + x.r.trackName).split(' '))], cover = toks.filter(t => whole.has(t)).length / toks.length, back = [...whole].filter(t => toks.includes(t)).length / whole.size;
+      const named = g.artist && x.good, all = cover >= 0.8 && back >= 0.7 && norm(x.r.artistName) !== norm(x.r.trackName); const good = (named || all) ? d <= loose : x.good && !g.artist && !!duration && d <= 3;
+      const s = x.s + (named || all ? 5 : 0), o = seen.get(x.r.id); if (!o || (good && !o.good) || (good === o.good && s > o.s)) seen.set(x.r.id, { r: x.r, s, good, named: !!(named || all), off: d });
+    }
+    return [...seen.values()].sort((a, b) => b.good - a.good || b.s - a.s);
+  }
+
+  const api = { bare, spread, guesses, pick, tidyName, parseLRC, fromLyricsfile, finish, pages, toLRC, cleanTitle, rank, tokens, borrowWords };
   if (typeof module !== 'undefined') module.exports = api; else root.Lyrics = api;
 })(typeof self !== 'undefined' ? self : this);

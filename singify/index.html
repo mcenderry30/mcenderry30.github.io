@@ -39,6 +39,7 @@
       </div>
       <div id="inter"></div>
     </div>
+    <div id="faces" data-p="beside" hidden><div id="facebox"></div></div>
     <div id="bar">
       <div id="first" hidden><p>This video may start differently from the lyrics. Tap when you hear “<b id="firstword"></b>”.</p><button id="firsttap" class="main">Now</button><button id="firstno" class="quiet">They fit</button></div>
       <div id="seekrow"><span id="tcur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><span id="tdur">0:00</span></div>
@@ -60,6 +61,7 @@
         <div id="microw" hidden><select id="micsel" aria-label="Microphone"></select><span class="lvl" aria-hidden="true"><i id="level"></i></span><label class="tick"><input id="hear" type="checkbox">Hear my voice</label>
           <label class="fol">Lyrics <select id="follow"><option value="voice">Wait for my voice</option><option value="wait">Lyrics and music wait for me</option><option value="song">Follow the song</option></select></label>
           <label class="tick"><input id="fix" type="checkbox">Fix early or late lyrics from my singing</label></div>
+        <button class="quiet cambtn">Camera</button>
         <button id="scorebtn" class="quiet">Scores</button>
         <p id="mixnote"></p>
       </div>
@@ -67,7 +69,7 @@
   </section>
 
   <aside id="side">
-    <header><h1>Singify</h1><button id="wallbtn" class="quiet">Wallpaper</button><button id="setbtn" class="quiet">Settings</button></header>
+    <header><h1>Singify</h1><button class="quiet cambtn">Camera</button><button id="wallbtn" class="quiet">Wallpaper</button><button id="setbtn" class="quiet">Settings</button></header>
     <nav role="tablist"><button role="tab" data-t="find">Find</button><button role="tab" data-t="queue">Queue <span id="qn"></span></button><button role="tab" data-t="music">Music</button><button role="tab" data-t="words">Lyrics</button><button role="tab" data-t="room">Room<i id="rdot" hidden></i></button><button id="setmob" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
 
     <div id="ios" hidden><p><b>Put Singify on your Home Screen.</b> Tap Share, then Add to Home Screen, then open it from there.</p><button id="install" class="main" hidden>Install</button><button id="iosok" class="quiet">Got it</button></div>
@@ -85,8 +87,11 @@
     </div>
 
     <div class="tab" id="t-music" hidden>
-      <label id="drop" class="drop"><input id="files" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.mp4,.wav,.ogg,.flac,.lrc,.txt,.yaml"><b>Add songs from this device</b><span>MP3, MP4 and more. Add a matching .lrc file too if you have one.</span></label>
-      <input id="mq" type="search" placeholder="Search my songs" aria-label="Search my songs">
+      <label id="drop" class="drop"><input id="files" type="file" multiple accept="audio/*,video/*,.mp3,.m4a,.mp4,.mkv,.3gp,.wav,.ogg,.flac,.lrc,.txt,.yaml"><b>Add music and videos from this device</b><span>MP3, MP4 and more. Lyrics are found online by themselves.</span></label>
+      <label class="drop slim"><input id="videos" type="file" multiple accept="video/*"><b>Add videos from my gallery</b></label>
+      <input id="playfile" type="file" accept="audio/*,video/*" hidden>
+      <button id="getall" class="main" hidden>Get lyrics for all my songs</button>
+      <input id="mq" type="search" placeholder="Search my music and videos" aria-label="Search my music and videos">
       <ul id="library"></ul>
     </div>
 
@@ -111,10 +116,11 @@
   <label>Lines at a time<select id="nlines"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
   <label>Text size<input id="size" type="range" min="70" max="140" step="5"></label>
   <button class="main" value="ok">Done</button>
-  <small>Singify 2.5. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
+  <small>Singify 2.8. © 2026 Leigh McEnderry. Lyrics from LRCLIB.</small>
 </form></dialog>
+<dialog id="camdlg"><form method="dialog"><h2>Singer camera</h2><div id="cambody"></div><button class="main">Done</button></form></dialog>
 <dialog id="scores"><form method="dialog"><h2>Scores</h2><div id="scorebody"></div><button class="main">Done</button></form></dialog>
 <div id="toast" role="status"></div>
-<script src="yaml.min.js"></script><script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="app.js"></script>
+<script src="yaml.min.js"></script><script src="walls.js"></script><script src="lyrics.js"></script><script src="score.js"></script><script src="align.js"></script><script src="room.js"></script><script src="cam.js"></script><script src="app.js"></script>
 </body>
 </html>

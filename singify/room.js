@@ -65,20 +65,20 @@ const Room = {
   begin(role, code, sound) {
     this.quiet(); this.role = role; this.code = code; this.pts = 0; this.sound = !!sound; this.st = null; this.members = {}; this.pings = []; this.lastHost = 0; this.rev = 0; this.lyFor = ''; this.note = 'Connecting';
     document.body.classList.toggle('guest', role === 'guest'); document.body.classList.add('inroom');
-    this.link = new Link(m => role === 'host' ? this.asHost(m) : this.asGuest(m), () => this.linked());
+    this.link = new Link(m => !this.link ? 0 : role === 'host' ? this.asHost(m) : this.asGuest(m), () => this.linked());
     this.link.open(code).catch(() => { this.note = 'This browser cannot open rooms'; renderRoom(); });
     this.t1 = setInterval(() => this.beat(), 2000); this.started = Date.now(); this.save(); renderRoom();
     if (role === 'guest') { this.mine = queue; queue = []; if (cur) stop(); else idle(); renderQueue(); } else if (!cur) idle();
   },
   quiet() { clearInterval(this.t1); if (this.link) this.link.close(); this.link = null; },
   leave(why) {
-    const g = this.role === 'guest', l = this.link; if (!this.role) return;
+    const g = this.role === 'guest', l = this.link; if (!this.role) return; Cam.closed();
     clearInterval(this.t1); if (l) { l.send({ k: 'bye' }); setTimeout(() => l.close(), 600); } this.link = null; this.role = null; this.st = null; this.save();
     document.body.classList.remove('guest', 'inroom'); if (g) { queue = this.mine || []; stop(); renderQueue(); } else if (!cur) idle(); renderRoom(); if (why) toast(why);
   },
   linked() { if (!this.link) return; this.note = this.link && this.link.up ? '' : 'Reconnecting'; if (this.link && this.link.up) { if (this.role === 'guest') { for (let i = 0; i < 4; i++) setTimeout(() => this.ping(), i * 350); } else this.push(); } renderRoom(); },
   beat() {
-    if (this.role === 'host') { const now = Date.now(); let gone = false; for (const [k, m] of Object.entries(this.members)) if (now - m.at > 20000) { delete this.members[k]; gone = true; } if (gone) renderRoom(); this.push(); return; }
+    if (this.role === 'host') { const now = Date.now(); let gone = false; for (const [k, m] of Object.entries(this.members)) if (now - m.at > 20000) { delete this.members[k]; Cam.drop(k); gone = true; } if (gone) renderRoom(); this.push(); return; }
     this.n = (this.n || 0) + 1; if (this.n % 2) this.ping();
     if (this.link && this.link.up) { const quiet = Date.now() - (this.lastHost || this.started), n = quiet < 12000 ? '' : this.lastHost ? 'Waiting for the host to come back' : 'No room is open with this code. Check the code, and that the host still has the app open.'; if (n !== this.note) { this.note = n; renderRoom(); if (!cur) idle(); } }
   },
@@ -93,10 +93,11 @@ const Room = {
   sendWords() { if (this.link && cur && lyr) this.link.send({ k: 'ly', rev: this.rev, id: cur.id, offset: lyr.offset, lines: lyr.lines.map(l => [l.start, l.end, l.text, l.est ? 1 : 0, l.words.map(w => [w.t, +w.s.toFixed(2), +w.e.toFixed(2)])]) }); },
   asHost(m) {
     if (m.k === 'ping') { const fresh = !this.members[m.f], name = txt(m.name, 24) || 'Guest'; if (fresh && Object.keys(this.members).length > 60) return; if (fresh || this.members[m.f].name !== name) { this.members[m.f] = { ...this.members[m.f], name, at: Date.now() }; if (fresh) toast(`${name} joined the room`); this.push(); renderRoom(); } const me = this.members[m.f], pts = Math.max(0, Math.min(10000, Math.round(num(m.pts)))); me.at = Date.now(); if (me.pts !== pts) { me.pts = pts; renderRoom(); } this.link.send({ k: 'pong', to: m.f, t0: m.t0, t1: Date.now() }); }
+    else if (m.k === 'cam') Cam.got(m);
     else if (m.k === 'want') { if (Date.now() - (this.sentAt || 0) > 700) { this.sentAt = Date.now(); this.sendWords(); } }
     else if (m.k === 'add') { const q = song(m.song); if (!q || q.kind !== 'yt' || queue.length >= 80) return; q.by = m.f; q.id = uid(); queue.push(q); if (S.turns) takeTurns(); saveQueue(); toast(`${q.singer || 'A guest'} added ${q.title}`); if (!cur) idle(); }
     else if (m.k === 'del') { const i = queue.findIndex(q => q.id === m.id && q.by === m.f); if (i >= 0) { queue.splice(i, 1); saveQueue(); if (!cur) idle(); } }
-    else if (m.k === 'bye' && this.members[m.f]) { toast(`${this.members[m.f].name} left`); delete this.members[m.f]; renderRoom(); this.push(); }
+    else if (m.k === 'bye' && this.members[m.f]) { toast(`${this.members[m.f].name} left`); delete this.members[m.f]; Cam.drop(m.f); renderRoom(); this.push(); }
   },
 
   /* guest */
@@ -106,6 +107,7 @@ const Room = {
       const c = m.cur ? song(m.cur) : null; if (m.cur && !c) return;
       const first = !this.st, old = this.st; if (old && m.f === old.f && m.s < old.s) return; this.lastHost = Date.now(); if (this.note) { this.note = ''; renderRoom(); }
       this.st = { f: m.f, s: m.s, id: c && c.id, t: num(m.t), dur: num(m.dur), at: num(m.at), on: !!m.on, rate: Math.min(2, Math.max(0.25, num(m.rate) || 1)), ly: m.ly, state: m.state, m: (Array.isArray(m.m) ? m.m : []).slice(0, 62).filter(Array.isArray).map(x => [txt(x[0], 24), num(x[1])]) };
+      Cam.host();
       if (JSON.stringify(old && old.m) !== JSON.stringify(this.st.m)) renderRoom();
       const q = (Array.isArray(m.q) ? m.q : []).slice(0, 80).map(song).filter(Boolean), nq = JSON.stringify(q) !== JSON.stringify(queue); if (nq) { queue = q; renderQueue(); }
       if (!c) { if (cur) { const bits = finishScore(cur); stop(); idle(bits); } else if (first || nq) idle(); return; }
@@ -113,6 +115,7 @@ const Room = {
       const ly = `${c.id}:${m.ly}`; if (this.lyFor !== ly) { if (m.state === 'ready') { if (Date.now() - (this.asked || 0) > 1500) { this.asked = Date.now(); this.link.send({ k: 'want' }); } } else if (!lyr || lyr.state !== m.state) { lyr = { state: m.state === 'choose' ? 'choose' : 'looking', lines: [], offset: 0, choices: [] }; layPages(); renderWords(); } }
       this.steer();
     }
+    else if (m.k === 'cam') Cam.answered(m);
     else if (m.k === 'ly' && cur && m.id === cur.id && Array.isArray(m.lines)) {
       const lines = m.lines.slice(0, 600).filter(l => Array.isArray(l) && Array.isArray(l[4]) && l[4].length).map(l => ({ start: num(l[0]), end: num(l[1]), text: txt(l[2], 400), est: !!l[3], words: l[4].slice(0, 120).map(w => ({ t: txt(w[0], 80, true), s: num(w[1]), e: num(w[2]) })) }));
       this.lyFor = `${m.id}:${m.rev}`; setLyrics({ lines, offset: num(m.offset), from: 'the host' });

@@ -85,7 +85,7 @@ const P = {
   pause() { if (hostOnly()) return; cur && (cur.kind === 'yt' ? yt.pauseVideo() : media.pause()); },
 };
 media.onplay = () => setPlaying(true); media.onpause = () => setPlaying(false); media.onended = () => ended();
-media.onerror = () => { if (cur && cur.kind !== 'yt' && media.getAttribute('src')) { cur = null; showNow(); breakScreen(h('h2', {}, 'This file will not play'), h('p', {}, 'The browser cannot read this type of file. MP3, M4A, WAV and MP4 work best.')); } };
+media.onerror = () => { if (cur && cur.kind !== 'yt' && media.getAttribute('src')) { cur = null; showNow(); breakScreen(h('h2', {}, 'This file will not play'), h('p', {}, 'This type of file is not supported here. MP3, M4A, WAV and MP4 work best. An MKV or AVI video can be converted to MP4.')); } };
 function setPlaying(v) { playing = v; ytAt = performance.now(); document.body.classList.toggle('playing', v); Room.push(); if (window.Droid) Droid.awake(v); else stayOn(v); }
 let lock = null; async function stayOn(v) { try { if (v && !lock && navigator.wakeLock && !document.hidden) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => lock = null); if (!playing) lock.release(); } else if (!v && lock) lock.release(); } catch { } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && playing) stayOn(true); });
@@ -144,8 +144,8 @@ function idle(bits = [], auto) {
   if (cur) return;
   const q = queue[0], join = Room.role === 'host' ? h('p', { className: 'codeline' }, 'Join with code ', h('b', {}, Room.code)) : null;
   if (Room.role === 'guest') return breakScreen(...bits, q ? h('div', { className: 'slip' }, h('em', {}, q.singer || 'Next up'), h('strong', {}, q.title), h('small', {}, q.artist || '')) : h('h2', {}, Room.st ? 'What are we singing?' : 'Joining the room'), h('p', {}, Room.note || (Room.st ? q ? 'Waiting for the host to start this one.' : 'Find a song and it goes to the host’s queue.' : 'Looking for the host.')));
-  if (!q) return breakScreen(...bits, bits.length ? null : h('div', { className: 'brand' }, 'Singify'), h('h2', {}, bits.length ? 'Who is next?' : 'What are we singing?'), h('p', {}, 'Find a song on YouTube, or add your own MP3s.'),
-    h('div', { className: 'btns' }, h('button', { className: 'main', onclick: () => { openTab('find'); $('#q').focus(); } }, 'Find a song'), h('button', { onclick: () => openTab('music') }, 'Add my MP3s'), h('button', { onclick: () => openTab('room') }, Room.role ? 'Room' : 'Join a room'), h('button', { onclick: demo }, 'Try the demo song')), join);
+  if (!q) return breakScreen(...bits, bits.length ? null : h('div', { className: 'brand' }, 'Singify'), h('h2', {}, bits.length ? 'Who is next?' : 'What are we singing?'), h('p', {}, 'Find a song on YouTube, or play music and videos from this device.'),
+    h('div', { className: 'btns' }, h('button', { className: 'main', onclick: () => { openTab('find'); $('#q').focus(); } }, 'Find a song'), h('button', { onclick: () => $('#playfile').click() }, 'Play from this device'), h('button', { onclick: () => openTab('room') }, Room.role ? 'Room' : 'Join a room'), h('button', { onclick: demo }, 'Try the demo song')), join);
   const go = h('button', { className: 'main', onclick: next }, 'Start'), hold = h('button', { onclick: () => { clearInterval(breakT); go.textContent = 'Start'; hold.remove(); } }, 'Wait');
   breakScreen(...bits, h('div', { className: 'slip' }, h('em', {}, q.singer || 'Next up'), h('strong', {}, q.title), h('small', {}, q.artist || '')), h('div', { className: 'btns' }, go, auto ? hold : null), join);
   if (auto) { let n = 10; const tick = () => { go.textContent = `Start (${n})`; if (n-- <= 0) next(); }; tick(); breakT = setInterval(tick, 1000); }
@@ -161,7 +161,7 @@ function setSrc(s) {
   $('#mixnote').textContent = s === 'yt' ? 'Key change and turning down the singer only work with your own files. For YouTube, search for a karaoke version.' : $('#cut').checked ? 'This works on stereo recordings with the voice in the middle. How well depends on the song.' : '';
   setBg();
 }
-function showNow() { $('#ntitle').textContent = cur ? cur.title : 'Nothing playing'; if (!cur || cur.kind !== 'remote' || cur.was === 'yt' || !Room.sound) ; else toast('This song is a file on the host’s phone, so you get the words but not the sound'); $('#nsub').textContent = cur ? [cur.artist, cur.singer && 'sung by ' + cur.singer].filter(Boolean).join(', ') : ''; document.title = cur ? cur.title + ' | Singify' : 'Singify karaoke'; }
+function showNow() { Cam.show(); $('#ntitle').textContent = cur ? cur.title : 'Nothing playing'; if (!cur || cur.kind !== 'remote' || cur.was === 'yt' || !Room.sound) ; else toast('This song is a file on the host’s phone, so you get the words but not the sound'); $('#nsub').textContent = cur ? [cur.artist, cur.singer && 'sung by ' + cur.singer].filter(Boolean).join(', ') : ''; document.title = cur ? cur.title + ' | Singify' : 'Singify karaoke'; }
 
 function renderQueue() {
   $('#qn').textContent = queue.length || '';
@@ -218,28 +218,34 @@ function renderFound() {
 
 /* ---------- own files ---------- */
 async function readTags(file) {
-  const b = new Uint8Array(await file.slice(0, 262144).arrayBuffer()), out = {};
-  if (String.fromCharCode(...b.slice(0, 3)) !== 'ID3') return out;
-  const v = b[3], syn = o => (b[o] << 21) | (b[o + 1] << 14) | (b[o + 2] << 7) | b[o + 3], size = syn(6) + 10;
-  let o = 10; const idl = v === 2 ? 3 : 4, hl = v === 2 ? 6 : 10;
-  while (o + hl < Math.min(size, b.length)) {
-    const id = String.fromCharCode(...b.slice(o, o + idl)); if (!/^[A-Z0-9]+$/.test(id)) break;
-    const len = v === 2 ? (b[o + 3] << 16) | (b[o + 4] << 8) | b[o + 5] : v === 4 ? syn(o + 4) : ((b[o + 4] << 24) | (b[o + 5] << 16) | (b[o + 6] << 8) | b[o + 7]) >>> 0;
-    const d = b.slice(o + hl, o + hl + len), k = { TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist' }[id];
-    if (k && d.length > 1) out[k] = new TextDecoder(['iso-8859-1', 'utf-16', 'utf-16be', 'utf-8'][d[0]] || 'utf-8').decode(d.slice(1)).split('\0')[0].trim();
-    if (!len) break; o += hl + len;
+  // Reads only the parts it needs, so a large cover picture in front of the title does not matter.
+  const at = async (o, n) => new Uint8Array(await file.slice(o, o + n).arrayBuffer()), str = b => String.fromCharCode(...b), out = {}, H = await at(0, 12), u32 = (b, o) => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+  if (str(H.slice(0, 3)) === 'ID3') {
+    const v = H[3], syn = (b, o) => (b[o] << 21) | (b[o + 1] << 14) | (b[o + 2] << 7) | b[o + 3], size = syn(H, 6) + 10, idl = v === 2 ? 3 : 4, hl = v === 2 ? 6 : 10; let o = 10; if (H[5] & 64 && v > 2) { const x = await at(10, 4); o += v === 4 ? syn(x, 0) : u32(x, 0) + 4; }
+    for (let n = 0; o + hl < size && n < 80; n++) {
+      const f = await at(o, hl), id = str(f.slice(0, idl)); if (!/^[A-Z0-9]+$/.test(id)) break; const len = v === 2 ? (f[3] << 16) | (f[4] << 8) | f[5] : v === 4 ? syn(f, 4) : u32(f, 4); if (!len || len > size) break;
+      const k = { TIT2: 'title', TT2: 'title', TPE1: 'artist', TP1: 'artist', USLT: 'lyrics', ULT: 'lyrics' }[id];
+      if (k && len < 200000 && !out[k]) { const d = await at(o + hl, len), enc = ['iso-8859-1', 'utf-16', 'utf-16be', 'utf-8'][d[0]] || 'utf-8', t = new TextDecoder(enc).decode(d.slice(k === 'lyrics' ? 4 : 1)); out[k] = (k === 'lyrics' ? t.slice(t.indexOf('\0') + 1).replace(/^\uFEFF/, '').replace(/\0+$/, '') : t.split('\0')[0]).trim(); }
+      o += hl + len;
+    }
+  } else if (str(H.slice(4, 8)) === 'ftyp') {
+    const walk = async (o, end, path) => { for (let n = 0; o + 8 <= end && n < 200; n++) { const f = await at(o, 16); if (f.length < 8) return; let len = u32(f, 0), hd = 8; const id = str(f.slice(4, 8)); if (len === 1) { len = u32(f, 8) * 4294967296 + u32(f, 12); hd = 16; } if (!len) len = end - o; if (len < 8) return; if (id === path[0]) { if (path.length === 1) return [o + hd, o + len]; return walk(o + hd + (id === 'meta' ? 4 : 0), o + len, path.slice(1)); } o += len; } };
+    const box = await walk(0, file.size, ['moov', 'udta', 'meta', 'ilst']);
+    if (box) for (const [id, k] of [['\xa9nam', 'title'], ['\xa9ART', 'artist'], ['\xa9lyr', 'lyrics']]) { const r = await walk(box[0], box[1], [id, 'data']); if (r && r[1] - r[0] < 200000) out[k] = new TextDecoder().decode((await at(r[0] + 8, r[1] - r[0] - 8))).trim(); }
+  } else if (str(H.slice(0, 4)) === 'fLaC') {
+    for (let o = 4, n = 0; n < 40; n++) { const f = await at(o, 4), len = (f[1] << 16) | (f[2] << 8) | f[3]; if ((f[0] & 127) === 4 && len < 500000) { const d = await at(o + 4, len), le = i => d[i] | (d[i + 1] << 8) | (d[i + 2] << 16) | (d[i + 3] << 24); let i = 4 + le(0), c = le(i); i += 4; while (c-- > 0 && i < d.length) { const l = le(i), t = new TextDecoder().decode(d.slice(i + 4, i + 4 + l)), e = t.indexOf('='), k = { title: 'title', artist: 'artist', lyrics: 'lyrics', unsyncedlyrics: 'lyrics' }[t.slice(0, e).toLowerCase()]; if (k && !out[k]) out[k] = t.slice(e + 1).trim(); i += 4 + l; } break; } if (f[0] & 128) break; o += 4 + len; }
   }
   return out;
 }
 const baseName = n => n.replace(/\.(lyricsfile\.)?[^.]+$/, '');
 const parseWords = (name, text) => /\.ya?ml$/i.test(name) ? Lyrics.fromLyricsfile(jsyaml.load(text)) : Lyrics.parseLRC(text);
-async function addFiles(list) {
+async function addFiles(list, play) {
   const files = [...list], isWords = f => /\.(lrc|txt|ya?ml)$/i.test(f.name), songs = files.filter(f => !isWords(f)), words = files.filter(isWords); let added = 0, skipped = 0, paired = 0;
   for (const f of songs) {
-    if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v)$/i.test(f.name)) { skipped++; continue; }
-    const base = baseName(f.name), tags = await readTags(f).catch(() => ({})), guess = Lyrics.cleanTitle(base.replace(/_/g, ' ').replace(/^\d{1,3}[\s.)-]+/, ''), '');
+    if (!/^(audio|video)\//.test(f.type) && !/\.(mp3|m4a|aac|wav|ogg|opus|flac|mp4|webm|mov|m4v|mkv|3gp|avi|ogv|wma|amr)$/i.test(f.name)) { skipped++; continue; }
+    const base = baseName(f.name), tags = await readTags(f).catch(() => ({})), list = Lyrics.guesses(base, tags), guess = list[0] || { title: base, artist: '' };
     const old = library.find(x => x.name === f.name && x.blob.size === f.size);
-    try { const rec = { id: old ? old.id : uid(), name: f.name, base, title: tags.title || guess.title, artist: tags.artist || guess.artist, video: /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name), blob: new Blob([f], { type: f.type }), at: Date.now() }; await dbPut('files', rec); library = [rec, ...library.filter(x => x.id !== rec.id)]; added++; }
+    try { const rec = { id: old ? old.id : uid(), name: f.name, base, title: guess.title, artist: guess.artist, tags, looked: 0, video: /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v|mkv|3gp|avi|ogv)$/i.test(f.name), blob: new Blob([f], { type: f.type }), at: Date.now() }; await dbPut('files', rec); library = [rec, ...library.filter(x => x.id !== rec.id)]; added++; if (tags.lyrics) { const l = Lyrics.parseLRC(tags.lyrics); if (l.length) await dbPut('lyrics', { lines: l, plain: '', offset: 0, from: 'the file' }, 'f:' + rec.id); } }
     catch (e) { toast(e && e.name === 'QuotaExceededError' ? 'This device is out of space for songs' : 'Could not save ' + f.name); break; }
   }
   if (added && navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -247,14 +253,15 @@ async function addFiles(list) {
     const song = library.find(x => x.base.toLowerCase() === baseName(w.name).toLowerCase()); if (!song) { skipped++; continue; }
     try { const text = await w.text(), lines = parseWords(w.name, text); await dbPut('lyrics', lines.length ? { lines, offset: 0, from: w.name } : { lines: [], plain: text, offset: 0, from: w.name }, 'f:' + song.id); paired++; } catch { skipped++; }
   }
-  renderLibrary(); const say = []; if (added) say.push(`Added ${added} song${added > 1 ? 's' : ''}`); if (paired) say.push(`matched ${paired} lyrics file${paired > 1 ? 's' : ''}`); if (skipped) say.push(`skipped ${skipped} (not a song, or lyrics with no song of the same name)`);
+  renderLibrary(); if (play && added) { const f = library[0]; openTab('music'); if (Room.role !== 'guest') playItem({ id: uid(), kind: 'file', fid: f.id, title: f.title, artist: f.artist, named: true, singer: $('#singer').value.trim() }); if (added === 1) return void lookUp(); }
+  lookUp(); const say = []; if (added) say.push(`Added ${added} song${added > 1 ? 's' : ''}`); if (paired) say.push(`matched ${paired} lyrics file${paired > 1 ? 's' : ''}`); if (skipped) say.push(`skipped ${skipped} (not a song, or lyrics with no song of the same name)`);
   if (say.length) toast(say.join(', '));
 }
 function songRow(f) {
   const s = { kind: 'file', fid: f.id, title: f.title, artist: f.artist, named: true };
-  return h('li', { className: 'song' }, h('b', {}, f.title), h('small', {}, [f.artist, f.video ? 'Video' : 'Music'].filter(Boolean).join(', ')), h('div', { className: 'acts' }, h('button', { onclick: () => add(s) }, 'Add to queue'), h('button', { onclick: () => add(s, true) }, 'Sing now'), h('button', { ariaLabel: 'Remove ' + f.title, onclick: async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); return; } await dbDel('files', f.id); await dbDel('lyrics', 'f:' + f.id); library = library.filter(x => x !== f); renderLibrary(); } }, 'Remove')));
+  return h('li', { className: 'song' }, h('b', {}, f.title), h('small', {}, [f.artist, f.video && 'Video', { yes: 'Lyrics ready', pick: 'Pick the lyrics when you play it', no: 'No lyrics found yet', now: 'Finding lyrics' }[f.ly]].filter(Boolean).join(', ')), h('div', { className: 'acts' }, h('button', { onclick: () => add(s) }, 'Add to queue'), h('button', { onclick: () => add(s, true) }, 'Sing now'), f.ly === 'yes' || f.ly === 'now' ? null : h('button', { onclick: () => getLyrics(f) }, 'Get lyrics'), h('button', { ariaLabel: 'Remove ' + f.title, onclick: async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sure?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Remove'; }, 3000); return; } await dbDel('files', f.id); await dbDel('lyrics', 'f:' + f.id); library = library.filter(x => x !== f); renderLibrary(); } }, 'Remove')));
 }
-function renderLibrary() {
+function renderLibrary() { $('#getall').hidden = !library.some(f => f.ly !== 'yes');
   const t = $('#mq').value.trim().toLowerCase(), l = library.filter(f => `${f.artist} ${f.title}`.toLowerCase().includes(t));
   $('#mq').hidden = library.length < 6; $('#library').replaceChildren(...l.map(songRow), ...(library.length && !l.length ? [h('li', {}, 'No songs match.')] : []));
 }
@@ -277,16 +284,49 @@ async function askLyrics(title, artist, any) {
   }
   return res;
 }
-async function useRecord(r, c = cur, others = []) {
+async function fromRecord(r, others = []) {
   if (r.hasWordSync && !r.lyricsfile) r = await lrclib('get/' + r.id) || r;
   let lines = [];
   if (r.hasWordSync && r.lyricsfile) try { lines = Lyrics.fromLyricsfile(jsyaml.load(r.lyricsfile)); } catch { }
   if (!lines.length && r.syncedLyrics) lines = Lyrics.parseLRC(r.syncedLyrics);
   if (lines.length && lines.some(l => l.est)) { let o = others.find(x => x !== r && x.hasWordSync); if (o) try { if (!o.lyricsfile) o = await lrclib('get/' + o.id) || o; if (o.lyricsfile) lines = Lyrics.borrowWords(lines, Lyrics.fromLyricsfile(jsyaml.load(o.lyricsfile))); } catch { } }
-  const got = { lines, plain: r.plainLyrics || '', offset: 0, from: 'LRCLIB', rec: { t: r.trackName, a: r.artistName, d: r.duration } };
-  if (cur !== c) return; setLyrics(got); dbPut('lyrics', strip(got), lkey(c));
+  return { lines, plain: r.plainLyrics || '', offset: 0, from: 'LRCLIB', rec: { t: r.trackName, a: r.artistName, d: r.duration } };
 }
-const strip = l => ({ heard: l.heard, orig: l.orig, lined: l.lined, lines: l.lines, plain: l.plain, offset: l.offset, from: l.from, rec: l.rec });
+async function useRecord(r, c = cur, others = []) {
+  const got = await fromRecord(r, others); dbPut('lyrics', strip(got), lkey(c)); if (c.kind === 'file' && got.lines.length) mark(c.fid, 'yes'); if (cur === c) setLyrics(got);
+}
+const sung = r => r.syncedLyrics || r.hasWordSync, nap = t => new Promise(r => setTimeout(r, t));
+// Tries each reading of the name in turn until one is clearly the song.
+async function hunt(list, duration, loose) {
+  const all = new Map(), asks = []; for (const g of list) if (g.artist) asks.push({ track_name: g.title, artist_name: g.artist }); for (const g of list) asks.push({ q: `${g.artist} ${g.title}`.trim() }); for (const g of list) if (g.artist) asks.push({ q: g.title });
+  let out = []; const done = new Set(); let n = 0;
+  for (const a of asks) { const k = JSON.stringify(a).toLowerCase(); if (done.has(k)) continue; done.add(k); if (n++ >= 6) break; if (n > 1) await nap(250); for (const r of await lrclib('search', a) || []) all.set(r.id, r); out = Lyrics.pick([...all.values()], list, duration, loose); if (out.some(x => x.good && sung(x.r))) break; }
+  let top = out.find(x => x.good && sung(x.r)); if (!top) { const near = out.filter(x => x.named && sung(x.r)).sort((a, b) => a.off - b.off)[0]; if (near && near.off <= 75) top = near; }   // right song, another version: better than nothing
+  return { off: top ? top.off : 0, best: top && top.r, others: out.filter(x => x.good).map(x => x.r), choices: [...(top ? [top] : []), ...out.filter(x => x !== top)].map(x => x.r) };
+}
+const mark = (fid, ly) => { const f = library.find(x => x.id === fid); if (!f || f.ly === ly) return; f.ly = ly; renderLibrary(); };
+const lengthOf = f => new Promise(ok => { const a = new Audio(), u = URL.createObjectURL(f.blob), end = v => { clearTimeout(t); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(v); }, t = setTimeout(() => end(0), 8000); a.preload = 'metadata'; a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0); a.src = u; });
+/* finds lyrics for new songs in the background, so they are ready, even offline, when you sing */
+let looking = false;
+async function lookUp() {
+  if (looking) return; looking = true;
+  try {
+    for (const k of await db('lyrics', 'readonly', o => o.getAllKeys())) if (String(k).startsWith('f:')) mark(String(k).slice(2), 'yes');
+    for (;;) {
+      const f = library.find(x => !x.ly && Date.now() - (x.looked || 0) > 3 * 864e5); if (!f || navigator.onLine === false) break; f.ly = 'now'; renderLibrary();
+      const list = Lyrics.guesses(f.base, f.tags || {}); if (!f.tags && f.artist) list.unshift({ artist: f.artist, title: f.title });
+      let res; try { res = await hunt(list, await lengthOf(f)); } catch { f.ly = ''; renderLibrary(); break; }   // no connection: try again later
+      if (!library.includes(f)) continue; const had = await dbGet('lyrics', 'f:' + f.id);
+      if (had) f.ly = 'yes'; else if (res.best) { const got = await fromRecord(res.best, res.others); if (got.lines.length) { await dbPut('lyrics', strip(got), 'f:' + f.id); f.ly = 'yes'; if (!f.tags || !f.tags.title) { f.title = res.best.trackName; f.artist = res.best.artistName; if (cur && cur.fid === f.id) { Object.assign(cur, { title: f.title, artist: f.artist }); showNow(); } } } } else f.ly = res.choices.length ? 'pick' : 'no';
+      f.looked = f.ly === 'yes' ? 0 : Date.now(); await dbPut('files', { ...f, ly: undefined }); renderLibrary(); if (cur && cur.fid === f.id && f.ly === 'yes' && (!lyr || !lyr.lines.length)) findLyrics(); await nap(400);
+    }
+  } catch { } finally { looking = false; }
+}
+async function getLyrics(f, asked = true) { f.looked = 0; f.ly = ''; await dbDel('lyrics', 'f:' + f.id); while (looking) await nap(200); await lookUp(); if (asked) toast({ yes: `Lyrics for ${f.title} are saved in the app`, pick: 'Found a few that might fit. Play the song to pick one.', no: 'No lyrics found. Play the song and try another spelling under Lyrics.' }[f.ly] || 'The lyrics service could not be reached. Check your internet connection.'); }
+async function getAll() { const todo = library.filter(f => f.ly !== 'yes'); todo.forEach(f => { f.looked = 0; f.ly = ''; }); while (looking) await nap(200); await lookUp(); const n = todo.filter(f => f.ly === 'yes').length; toast(todo.length ? `Found lyrics for ${n} of ${todo.length} songs` : 'Every song already has lyrics'); }
+$('#getall').onclick = getAll;
+addEventListener('online', () => { lookUp(); if (cur && lyr && lyr.error) findLyrics(); });
+const strip = l => ({ rough: l.rough, heard: l.heard, orig: l.orig, lined: l.lined, lines: l.lines, plain: l.plain, offset: l.offset, from: l.from, rec: l.rec });
 const saveLyrics = () => cur && lyr && lyr.lines.length && dbPut('lyrics', strip(lyr), lkey(cur));
 async function findLyrics() {
   if (Room.role === 'guest') return;
@@ -296,10 +336,10 @@ async function findLyrics() {
   lyr = { state: 'looking', lines: [], offset: 0 }; renderWords();
   try {
     let d = P.dur(); for (let i = 0; !d && i < 10; i++) { await new Promise(r => setTimeout(r, 200)); if (cur !== c) return; d = P.dur(); }
-    const rank = Lyrics.rank(await askLyrics(c.title, c.artist), { title: c.title, artist: c.artist, duration: d }); if (cur !== c) return;
-    const best = rank[0];
-    if (best && best.good && (best.r.syncedLyrics || best.r.hasWordSync)) await useRecord(best.r, c, rank.filter(x => x.good).map(x => x.r));
-    else { lyr = { state: 'choose', lines: [], offset: 0, choices: rank.map(x => x.r) }; layPages(); renderWords(); }
+    const f = c.kind === 'file' && library.find(x => x.id === c.fid), list = [{ artist: c.artist || '', title: c.title }]; if (f) for (const g of Lyrics.guesses(f.base, f.tags || {})) if (!list.some(x => x.title === g.title && x.artist === g.artist)) list.push(g);
+    const res = await hunt(list, d, f ? 20 : 60); if (cur !== c) return;
+    if (res.best) { await useRecord(res.best, c, res.others); if (res.off > 20 && cur === c) toast(`These lyrics are for a version ${Math.round(res.off)} seconds longer or shorter, so check the timing`); }
+    else { if (f) mark(f.id, res.choices.length ? 'pick' : 'no'); lyr = { state: 'choose', lines: [], offset: 0, choices: res.choices, plain: f && f.tags && f.tags.lyrics || '' }; layPages(); renderWords(); }
   } catch (e) { if (cur === c) { lyr = { state: 'choose', lines: [], offset: 0, choices: [], error: e instanceof TypeError ? 'The lyrics service could not be reached. Check your internet connection.' : e.message }; layPages(); renderWords(); } }
 }
 function setLyrics(l) { lyr = { state: 'ready', offset: 0, ...l }; layPages(); renderWords(); Room.words(); if (!lyr.heard && lyr.from !== 'you') listen(); askTap(); }
@@ -335,7 +375,9 @@ $('#firsttap').onclick = () => { if (!lyr || !lyr.lines.length) return; lyr.offs
 $('#firstno').onclick = () => { if (lyr) { lyr.lined = true; saveLyrics(); } $('#first').hidden = true; };
 // Under a wide YouTube picture there is only room for two lines at a readable size.
 const perScreen = () => stage.dataset.view === 'both' && stage.clientWidth > stage.clientHeight * 1.15 ? Math.min(2, +S.nlines) : +S.nlines;
-function layPages() { pageList = lyr && lyr.lines.length ? Lyrics.pages(lyr.lines, perScreen()) : []; pageNow = -1; stage.dataset.words = pageList.length ? 'yes' : 'no'; $('#lines').replaceChildren(); $('#peek').hidden = false; $('#peek').textContent = !cur || !lyr || pageList.length ? '' : lyr.state === 'looking' ? 'Looking for lyrics' : 'No timed lyrics yet. Open the Lyrics tab to pick or make some.'; $('#dots').className = ''; }
+function layPages() { pageList = lyr && lyr.lines.length ? Lyrics.pages(lyr.lines, perScreen()) : []; pageNow = -1; stage.dataset.words = pageList.length ? 'yes' : 'no'; $('#lines').replaceChildren(); $('#peek').hidden = false; $('#peek').textContent = !cur || !lyr || pageList.length ? '' : lyr.state === 'looking' ? 'Looking for lyrics' : lyr.error ? 'No connection to the lyrics service. Tap to try again.' : lyr.choices && lyr.choices.length ? 'Tap to pick the right lyrics' : 'No timed lyrics found. Tap to search or add them.'; $('#dots').className = ''; }
+
+$('#peek').onclick = () => { if (!cur || pageList.length || !lyr || lyr.state === 'looking') return; if (lyr.error) return findLyrics(); if (document.body.classList.contains('fullmode')) full(false); openTab('words'); };
 
 /* ---------- lyrics tab ---------- */
 function renderWords() {
@@ -343,22 +385,32 @@ function renderWords() {
   if (!cur) return box.replaceChildren(h('div', { className: 'note' }, 'Start a song and its lyrics show up here. You can fix the timing, pick a different version, or time a song yourself.'));
   if (Room.role === 'guest') return box.replaceChildren(h('div', { className: 'note' }, 'The host looks after the lyrics and their timing.'), h('div', { id: 'rows' }, lyr.lines.map(l => h('p', { className: 'lrow', dir: 'auto' }, l.text))));
   if (tap) return renderTap(box);
-  const hunt = h('form', { onsubmit: async e => { e.preventDefault(); const q = e.target.elements[0].value.trim(); if (!q) return; const c = cur; lyr = { ...lyr, state: 'looking' }; renderWords(); try { const res = await askLyrics('', '', q); if (cur === c) { lyr = { ...lyr, state: 'choose', asked: q, error: '', choices: Lyrics.rank(res, { title: c.title, artist: c.artist, duration: P.dur() }).map(x => x.r) }; } } catch (er) { if (cur === c) lyr = { ...lyr, state: 'choose', choices: [], error: er instanceof TypeError ? 'The lyrics service could not be reached.' : er.message }; } renderWords(); } }, h('input', { type: 'search', ariaLabel: 'Search for lyrics', value: lyr.asked || `${cur.artist || ''} ${cur.title}`.trim() }));
+  const say = lyr.asked || (() => { const g = cur.kind === 'file' ? Lyrics.guesses((library.find(f => f.id === cur.fid) || {}).base || '', (library.find(f => f.id === cur.fid) || {}).tags || {})[0] : null; return cur.title && !/official|\d{2,3}k\b/i.test(cur.title) ? { title: cur.title, artist: cur.artist || '' } : g || { title: Lyrics.bare(cur.title), artist: cur.artist || '' }; })();
+  const hunting = h('form', { className: 'note', onsubmit: async e => {
+    e.preventDefault(); const t = e.target.elements.song.value.trim(), a = e.target.elements.artist.value.trim(); if (!t) return toast('Type the name of the song'); const c = cur, keepL = lyr; lyr = { ...lyr, state: 'looking', asked: { title: t, artist: a } }; renderWords();
+    try { const res = await hunt([{ title: t, artist: a }], P.dur(), 60); if (cur === c) lyr = { ...keepL, state: 'choose', asked: { title: t, artist: a }, error: '', choices: res.choices }; } catch (er) { if (cur === c) lyr = { ...keepL, state: 'choose', asked: { title: t, artist: a }, choices: [], error: er instanceof TypeError ? 'The lyrics service could not be reached. Check your internet connection.' : er.message }; } renderWords();
+  } }, h('h2', {}, 'Find lyrics online'), h('label', { className: 'who' }, 'Song', h('input', { name: 'song', value: say.title, autocomplete: 'off' })), h('label', { className: 'who' }, 'Artist', h('input', { name: 'artist', value: say.artist, autocomplete: 'off' })), h('button', { className: 'main' }, 'Find lyrics'));
+  const web = h('a', { href: 'https://www.google.com/search?q=' + encodeURIComponent(`${say.artist} ${say.title} lyrics`.trim()), target: '_blank', rel: 'noopener' }, 'Search the web instead, then paste them here');
   const own = h('button', { onclick: () => typeWords((lyr && lyr.plain) || lyr.lines.map(l => l.text).join('\n')) }, lyr.lines.length ? 'Time it myself' : 'Type or paste lyrics');
   const file = h('button', { onclick: () => h('input', { type: 'file', accept: '.lrc,.txt,.yaml', onchange: async e => { const f = e.target.files[0]; if (!f) return; const text = await f.text(); let lines = []; try { lines = parseWords(f.name, text); } catch { } if (lines.length) { setLyrics({ lines, offset: 0, from: f.name }); saveLyrics(); } else typeWords(text); } }).click() }, 'Open an .lrc file');
-  if (lyr.state === 'looking') return box.replaceChildren(h('p', {}, 'Looking for lyrics'));
-  if (lyr.state === 'choose') return box.replaceChildren(h('h2', {}, lyr.error ? 'No lyrics yet' : lyr.choices.length ? 'Pick the right lyrics' : 'No lyrics found'), lyr.error ? h('p', {}, lyr.error) : '', hunt,
-    ...lyr.choices.slice(0, 12).map(r => h('button', { className: 'pick', onclick: () => useRecord(r).catch(e => toast(e.message)) }, h('b', {}, r.trackName), h('small', {}, `${r.artistName}, ${fmt(r.duration)}. ${r.hasWordSync ? 'Timed word by word' : r.syncedLyrics ? 'Timed line by line' : 'Words only, not timed'}`))),
-    h('div', { className: 'btns' }, own, file), lyr.lines.length ? h('button', { onclick: () => { lyr.state = 'ready'; renderWords(); } }, 'Keep the lyrics I have') : '');
-  if (!lyr.lines.length) return box.replaceChildren(h('h2', {}, 'These lyrics are not timed yet'), h('p', {}, 'Tap along once and the words will light up from then on.'), h('div', { className: 'btns' }, own, h('button', { onclick: () => { lyr = { ...lyr, state: 'choose', choices: [] }; renderWords(); hunt.requestSubmit && $('#words form').requestSubmit(); } }, 'Pick other lyrics')));
+  if (lyr.state === 'looking') return box.replaceChildren(h('p', {}, 'Looking for lyrics online'));
+  if (lyr.state === 'choose') return box.replaceChildren(hunting, lyr.error ? h('p', { role: 'status' }, lyr.error) : lyr.choices.length ? h('h2', {}, 'Pick the right lyrics') : lyr.asked ? h('p', { role: 'status' }, 'Nothing found. Try only the song name, or another spelling.') : h('p', {}, 'No lyrics found for this song yet.'),
+    lyr.choices.length ? h('p', {}, `This song is ${fmt(P.dur())} long. The closest length usually fits best. Your pick is saved in the app.`) : '',
+    ...lyr.choices.slice(0, 12).map(r => h('button', { className: 'pick', onclick: () => useRecord(r, cur, lyr.choices.filter(x => Math.abs(x.duration - r.duration) < 30)).then(() => toast('Lyrics saved in the app')).catch(e => toast(e.message)) }, h('b', {}, r.trackName), h('small', {}, `${r.artistName}, ${fmt(r.duration)}. ${r.hasWordSync ? 'Timed word by word' : r.syncedLyrics ? 'Timed line by line' : 'Words only, not timed'}`))),
+    web, h('div', { className: 'btns' }, own, file), lyr.lines.length ? h('button', { onclick: () => { lyr.state = 'ready'; renderWords(); } }, 'Keep the lyrics I have') : '');
+  if (!lyr.lines.length) return box.replaceChildren(h('h2', {}, 'These lyrics are not timed yet'), h('p', {}, 'Tap along once for exact timing, or let the app spread the words over the song as a rough guess.'), h('div', { className: 'btns' }, own, h('button', { onclick: guessTimes }, 'Guess the timing'), h('button', { onclick: () => { lyr = { ...lyr, state: 'choose', choices: [] }; renderWords(); $('#words form').requestSubmit(); } }, 'Find other lyrics')));
   const nudge = d => { lyr.offset = Math.round((lyr.offset + d) * 100) / 100; saveLyrics(); layPages(); Room.words(); off.textContent = offText(); }, offText = () => lyr.offset ? `${Math.abs(lyr.offset).toFixed(1)} s ${lyr.offset > 0 ? 'later' : 'earlier'}` : 'On time', off = h('output', {}, offText());
   const est = lyr.lines.every(l => l.est);
-  box.replaceChildren(h('h2', {}, 'Lyrics timing'), h('p', {}, lyr.heard === 'yes' ? 'Singify listened to this recording and lined the words up with the voice.' : est ? 'Each line is timed. The words inside a line are spread by length, so they can run slightly ahead or behind.' : 'Every word is timed.'),
+  box.replaceChildren(h('h2', {}, 'Lyrics timing'), h('p', {}, lyr.rough ? 'The timing is a rough guess, because these lyrics came without times.' : lyr.heard === 'yes' ? 'Singify listened to this recording and lined the words up with the voice.' : est ? 'Each line is timed. The words inside a line are spread by length, so they can run slightly ahead or behind.' : 'Every word is timed.'),
     canHear() ? h('div', { className: 'btns' }, h('button', { onclick: () => listen(true) }, 'Listen to the song and line up'), lyr.orig ? h('button', { onclick: unhear }, 'Undo') : null) : cur.kind === 'yt' ? h('p', {}, 'YouTube does not let apps hear its sound, so use the button below if the words are early or late.') : '',
     h('div', { className: 'step' }, h('span', {}, 'Words'), h('button', { ariaLabel: 'Earlier', onclick: () => nudge(-0.2) }, '−'), off, h('button', { ariaLabel: 'Later', onclick: () => nudge(0.2) }, '+')),
     h('button', { className: alignMode ? 'main' : '', onclick: () => { alignMode = !alignMode; renderWords(); } }, alignMode ? 'Now tap a line as it starts' : 'Line up with this video'),
-    h('div', { className: 'btns' }, h('button', { onclick: () => { lyr.state = 'choose'; lyr.choices = []; renderWords(); $('#words form').requestSubmit(); } }, 'Other lyrics'), own, file, h('button', { onclick: () => download(`${cur.artist ? cur.artist + ' - ' : ''}${cur.title}.lrc`, Lyrics.toLRC(lyr.lines, lyr.offset)) }, 'Save as .lrc')),
+    h('div', { className: 'btns' }, h('button', { onclick: () => { lyr.state = 'choose'; lyr.choices = []; renderWords(); $('#words form').requestSubmit(); } }, 'Find other lyrics'), own, file, h('button', { onclick: () => download(`${cur.artist ? cur.artist + ' - ' : ''}${cur.title}.lrc`, Lyrics.toLRC(lyr.lines, lyr.offset)) }, 'Save as .lrc')),
     h('div', { id: 'rows' }, lyr.lines.map(l => h('button', { className: 'lrow', dir: 'auto', onclick: () => { if (alignMode) { lyr.offset = Math.round((P.time() - l.start) * 100) / 100; lyr.lined = true; $('#first').hidden = true; alignMode = false; saveLyrics(); layPages(); Room.words(); renderWords(); toast('Lined up. The app remembers this for next time.'); } else P.seek(l.start + lyr.offset - 0.3); } }, l.text))));
+}
+async function guessTimes() {
+  const c = cur, L = lyr; let act = null; if (canHear()) try { toast('Listening to the song'); const H = await Align.hear(await getAudio()); if (H) act = t => H.act[Math.min(H.act.length - 1, Math.floor(t / 0.02))] || 0; } catch { }
+  if (cur !== c || lyr !== L) return; const lines = Lyrics.spread(L.plain || '', P.dur(), act); if (!lines.length) return toast('There are no words to time'); setLyrics({ ...L, lines, offset: 0, heard: 'no', rough: true }); saveLyrics(); toast('Rough timing added. Use Time it myself for exact timing.');
 }
 function download(name, text) { if (window.Droid) return Droid.save(name.replace(/[\\/:*?"<>|]/g, ''), text); const u = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); h('a', { href: u, download: name.replace(/[\\/:*?"<>|]/g, '') }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
 function typeWords(text) {
@@ -454,7 +506,7 @@ function voiceTick(x, now) {
   if (now - (heard ? heard.at : 0) >= 48) {
     const step = heard ? Math.min(0.25, (now - heard.at) / 1000) : 0.05; micNode.getFloatTimeDomainData(micBuf); let s = 0; for (const v of micBuf) s += v * v; const rms = Math.sqrt(s / micBuf.length);
     heard = { at: now, rms, p: rms > 0.004 ? Singing.pitch(micBuf, micAc.sampleRate) : { midi: 0, clear: 0 } }; $('#level').style.width = Math.min(100, rms * 420) + '%'; ear.hear(step, rms, heard.p);
-    if (playing && S.fix !== false && Room.role !== 'guest' && !tap) {
+    if (playing && S.fix !== false && !lyr.rough && Room.role !== 'guest' && !tap) {
       const d = align.hear(x, step, ear.on, sc ? sc.lag : 0.1);
       if (d) { lyr.offset = Math.round((lyr.offset + d) * 10) / 10; saveLyrics(); layPages(); Room.words(); vclock = null; if (!$('#t-words').hidden) renderWords(); toast(`Lyrics moved ${Math.abs(d).toFixed(1)} s ${d > 0 ? 'later' : 'earlier'} to match your singing. Change it under Lyrics.`); return x - d; }
     }
@@ -588,11 +640,13 @@ $('#q').addEventListener('paste', () => setTimeout(() => linkId($('#q').value) &
 $('#kver').onchange = e => { S.kver = e.target.checked; keep(); if (found && !found.link) search(); }; $('#sort').onchange = e => { S.sort = e.target.value; keep(); renderFound(); };
 $('#turns').onchange = e => { S.turns = e.target.checked; keep(); if (S.turns) { takeTurns(); saveQueue(); } };
 const names = () => $('#names').replaceChildren(...S.names.map(n => h('option', { value: n })));
+for (const [id, play] of [['playfile', true], ['videos', false]]) $('#' + id).onchange = e => { addFiles(e.target.files, play).then(() => e.target.value = ''); };
 $('#files').onchange = e => { addFiles(e.target.files).then(() => e.target.value = ''); }; $('#mq').oninput = renderLibrary;
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); if (e.dataTransfer.files.length) { openTab('music'); addFiles(e.dataTransfer.files); } });
 
 /* ---------- room ---------- */
+Cam.init();
 function renderRoom() {
   const box = $('#room'), R = Room, st = R.st; $('#rdot').hidden = !R.role;
   if (!R.role) {
@@ -610,6 +664,7 @@ function renderRoom() {
     R.note ? h('p', { role: 'status' }, R.note) : '',
     h('div', { className: 'btns' }, h('button', { className: 'main', onclick: async () => { if (window.Droid) return Droid.share(text); if (navigator.share) return navigator.share({ text }).catch(() => { }); try { await navigator.clipboard.writeText(text); toast('Invite copied. Paste it to your friends.'); } catch { toast('The code is ' + R.code); } } }, 'Share the code'), h('button', { onclick: () => R.leave() }, R.role === 'host' ? 'Close the room' : 'Leave')),
     R.role === 'guest' ? h('label', { className: 'tick' }, h('input', { type: 'checkbox', checked: R.sound, onchange: e => R.setSound(e.target.checked) }), 'Play the video and sound here too') : h('p', {}, 'Keep the app open on this phone while the room is on.'),
+    h('button', { className: 'cambtn' + (Cam.on ? ' live' : ''), onclick: () => { Cam.draw(); $('#camdlg').showModal(); } }, R.role === 'guest' ? 'Show my face on the host’s screen' : 'Show faces on this screen'),
     h('h3', {}, `In the room (${people.length})`), h('ul', { className: 'people' }, [...people].sort((a, b) => b[1] - a[1]).map(([n, p]) => h('li', {}, h('span', {}, n || 'Guest'), h('b', {}, p ? points(p) : '')))));
 }
 
@@ -619,7 +674,7 @@ addEventListener('hashchange', invited);
 
 /* ---------- called by the Android app ---------- */
 window.lungsShared = t => { openTab('find'); $('#q').value = linkId(t) ? (t.match(/https?:\/\/\S+/) || [t])[0] : t.slice(0, 200); search(); };
-window.lungsBack = () => { if (!$('#layer').hidden) $('#layer').hidden = true; else if ($('#scores').open) $('#scores').close(); else if ($('#settings').open) $('#settings').close(); else if (document.body.classList.contains('fullmode')) full(false); else if (!$('#mix').hidden) $('#mixbtn').click(); else return false; return true; };
+window.lungsBack = () => { if (!$('#layer').hidden) $('#layer').hidden = true; else if ($('#camdlg').open) $('#camdlg').close(); else if ($('#scores').open) $('#scores').close(); else if ($('#settings').open) $('#settings').close(); else if (document.body.classList.contains('fullmode')) full(false); else if (!$('#mix').hidden) $('#mixbtn').click(); else return false; return true; };
 window.lungsAway = () => { if (cur && cur.kind === 'yt' && yt && yt.pauseVideo) yt.pauseVideo(); else if (cur && cur.kind !== 'remote') media.pause(); };
 
 /* ---------- settings ---------- */
@@ -639,7 +694,7 @@ if (/Android/.test(navigator.userAgent) && !window.Droid) addEventListener('befo
   $('#install').onclick = async () => { $('#ios').hidden = true; e.prompt(); await e.userChoice.catch(() => { }); };
 });
 if (IOS) {
-  document.documentElement.classList.add('ios'); $('#files').removeAttribute('accept'); // Safari greys out MP3s and lyrics files when a list is given
+  document.documentElement.classList.add('ios'); $('#files').removeAttribute('accept'); $('#playfile').removeAttribute('accept'); // Safari greys out MP3s and lyrics files when a list is given
   if (!INSTALLED && !load('ioshint', 0)) $('#ios').hidden = false;
   // Safari only lets sound start from a tap, and stops it when a call comes in: wake it on every tap
   addEventListener('touchend', () => { if (ac && ac.state !== 'running') ac.resume(); if (micAc && micAc.state !== 'running') micAc.resume(); }, { passive: true });
@@ -650,7 +705,7 @@ for (const [id, k] of [['safe', 'safe'], ['kver', 'kver'], ['turns', 'turns'], [
 for (const [id, k] of [['nlines', 'nlines'], ['size', 'size'], ['sort', 'sort'], ['vol', 'vol'], ['singer', 'singer']]) $('#' + id).value = S[k];
 $('#follow').value = S.follow || 'voice'; $('#fix').checked = S.fix !== false; names(); applyLook(); openTab('find'); setSrc('none'); renderQueue(); renderFound(); renderWords(); idle(); renderRoom(); requestAnimationFrame(frame);
 { const r = load('room', null); if (r && r.code && Date.now() - r.at < 4 * 36e5) Room.begin(r.role, r.code, r.sound); }
-dbAll('files').then(l => { library = l.sort((a, b) => b.at - a.at); renderLibrary(); }).catch(() => toast('This browser is not letting the app save songs. Private windows do that.'));
+dbAll('files').then(l => { library = l.sort((a, b) => b.at - a.at); renderLibrary(); lookUp(); }).catch(() => toast('This browser is not letting the app save songs. Private windows do that.'));
 dbGet('misc', 'bg').then(b => b && loadOwn(b)).catch(() => { });
 invited();
 if (S.mic && navigator.mediaDevices) { $('#mic').checked = true; addEventListener('pointerdown', () => { if (!mic && $('#mic').checked) micOn('', false); }, { once: true }); }

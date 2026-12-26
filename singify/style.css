@@ -28,7 +28,7 @@ a{color:var(--lamp)}
 #side header h1{margin-right:auto}#side header{gap:8px}#side header button{padding:0 12px}
 #ios{display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--shelf)}#ios p{flex:1;font-size:15px;line-height:1.35}
 #app{position:relative;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr)}
-#show{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#show{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
 #stage{position:relative;overflow:hidden;container:stage/size}
 #live,#backdrop,#ownpic,#ownvid,#media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #media{object-fit:contain;background:#000;display:none}
@@ -65,6 +65,7 @@ a{color:var(--lamp)}
 .w::after{content:attr(data-w);position:absolute;inset:0;color:var(--sung);clip-path:inset(-20% calc(100% - var(--p,0%)) -20% -6%)}
 .rtl .w::after{clip-path:inset(-20% -6% -20% calc(100% - var(--p,0%)))}
 #peek{font-size:max(15px,min(3.2cqw,3.6cqh));color:#ffffffb8;min-height:1.5em;text-shadow:0 1px 3px #000}
+#stage[data-words=no] #peek{font-size:max(17px,min(4cqw,5cqh));font-weight:600;color:#fff;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:10px}
 #dots{display:flex;gap:14px;height:18px;visibility:hidden}#dots.on{visibility:visible}
 #dots i{width:18px;height:18px;border-radius:50%;background:var(--sung);border:2px solid #14040a}#dots i.off{background:#fff3}
 #inter{position:absolute;inset:0;display:none;place-content:safe center;justify-items:center;gap:14px;text-align:center;padding:24px;overflow:auto}
@@ -115,6 +116,8 @@ nav button:hover{background:none;color:var(--ink)}nav button[aria-selected=true]
 .song{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.song b{font-weight:500;overflow-wrap:anywhere}
 .drop{border:2px dashed var(--line);border-radius:8px;padding:18px;text-align:center;display:grid;gap:4px;cursor:pointer;position:relative}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.drop span{color:var(--soft);font-size:14px}.drop:hover,.over .drop{border-color:var(--lamp)}
+.slim{padding:12px;border-style:solid}
+#words form.note,#words form .main{width:100%}#words form label{width:100%;grid-template-columns:56px minmax(0,1fr)}#words>a{padding:8px 0}
 /* request slips */
 .slip{background:#ffe89a;color:#2c2414;border-radius:2px;padding:12px 14px;display:grid;gap:2px;box-shadow:0 2px 0 #0004}
 .slip:nth-child(4n+2){background:#ffc9d3}.slip:nth-child(4n+3){background:#c6efd8}.slip:nth-child(4n){background:#c4e4fb}
@@ -153,6 +156,21 @@ dialog label:not(.tick){display:grid;grid-template-columns:150px minmax(0,1fr);a
 #laybtn{position:absolute;right:10px;bottom:10px;background:var(--deep);z-index:2}#layer{position:absolute;right:10px;bottom:62px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;background:var(--solid);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:2}
 #layer p{font-size:14px;color:var(--soft)}#layer>label:not(.tick){display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-height:40px}#layer .btns button{padding:0 10px}
 #stage.break :is(#laybtn,#layer),.idle :is(#laybtn,#layer){display:none}
+/* singers on screen */
+#stage{grid-area:1/1}#bar{grid-row:3;grid-column:1/-1}
+#faces{pointer-events:none;overflow:hidden}#facebox{pointer-events:auto;display:flex;gap:8px;cursor:pointer}
+.face{position:relative;overflow:hidden;border-radius:12px;background:#000;border:2px solid #fff5}.face.now{border-color:var(--lamp)}.face video{display:block;width:100%;height:100%;object-fit:cover}.face.mirror video{transform:scaleX(-1)}
+.face span{position:absolute;left:8px;right:8px;bottom:4px;font-size:14px;font-weight:600;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#show.beside{--cw:clamp(104px,16vw,250px);grid-template-columns:minmax(0,1fr) auto}
+#faces[data-p=beside]{grid-row:1;grid-column:2;width:calc(var(--cw) + 16px);padding:8px}#faces[data-p=beside] #facebox{height:100%;flex-direction:column;justify-content:center}#faces[data-p=beside] .face{flex:0 1 calc(var(--cw)*1.3)}
+#faces[data-p=top]{grid-area:1/1;position:relative;z-index:1}#faces[data-p=top] #facebox{position:absolute;left:calc(var(--fx)*1%);top:calc(var(--fy)*1%);transform:translate(-50%,-50%);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#faces[data-p=top] .face{width:calc(var(--fw)*1vmin);aspect-ratio:3/4}
+#faces[data-p=back]{grid-area:1/1;position:relative}#faces[data-p=back]~#bar{z-index:1}#show:has(#faces[data-p=back]) #stage{z-index:1}#faces[data-p=back] #facebox{position:absolute;inset:0;gap:2px}#faces[data-p=back] .face{flex:1;border:0;border-radius:0}#faces[data-p=back] .face::after{content:"";position:absolute;inset:0;background:#0006}#faces[data-p=back] .face span{z-index:1}
+.cambtn.live{border:1px solid var(--lamp);color:var(--lamp)}#cambody{display:grid;gap:10px}#cambody .row{display:flex;justify-content:space-between;align-items:center}#cambody fieldset{border:0;margin:0;padding:0}#cambody legend{font-weight:600;padding:0}#cambody small{color:var(--soft);font-size:14px}#cambody [role=status]{color:var(--lamp)}
+@media(max-width:600px){#show.beside{--cw:78px;grid-template-columns:minmax(0,1fr)}#faces[data-p=beside]{grid-row:2;grid-column:1;width:auto;height:118px;padding:6px 10px}#faces[data-p=beside] #facebox{flex-direction:row}#faces[data-p=beside] .face{flex:0 1 82px;height:100%}#faces[data-p=top] .face{width:calc(var(--fw)*1.2vmin)}
+  #app:has(#show.beside){grid-template-rows:max(66dvh,min(496px,82dvh)) minmax(0,1fr)}#app:has(#mix:not([hidden])){grid-template-rows:minmax(0,1fr) 0}.fullmode #app{grid-template-rows:minmax(0,1fr)!important}
+  /* one face on a phone sits next to the words, under the YouTube player, so the words keep their size */
+  #show.beside:has(#stage[data-src=yt]:is([data-view=both],[data-view=lyrics]):not([data-words=no],.break)) #faces[data-n="1"]{grid-area:1/1;align-self:end;justify-self:end;width:98px;height:min(122px,calc(100% - max(212px,56.25vw + 8px)))}
+  #show.beside:has(#faces[data-n="1"]) #stage[data-src=yt]:is([data-view=both],[data-view=lyrics]):not([data-words=no],.break) #lyr{right:92px}}
 /* one row for every button; when the bar is narrow the view switch gets a full row of its own */
 @container bar (max-width:860px){#views button{padding:0 9px}}
 @container bar (max-width:740px){#ctl{flex-wrap:wrap}#now{flex-basis:110px}#views{order:9;flex:1 0 100%}#views button{flex:1 0 auto}}
