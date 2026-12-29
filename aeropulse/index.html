@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!-- AeroPulse. Copyright Leigh McEnderry. All rights reserved. View-only preview; no licence to copy or reuse. -->
+<html lang="en"><head><meta charset="utf-8">
+<title>AeroPulse flight tracker</title>
+<meta name="description" content="A 3D flight tracker on a satellite globe, by Leigh McEnderry. Browser preview with simulated flights.">
+<meta name="author" content="Leigh McEnderry">
+<meta property="og:title" content="AeroPulse flight tracker"><meta property="og:description" content="A 3D flight tracker on a satellite globe. Browser preview."><meta property="og:image" content="https://mcenderry30.github.io/img/aeropulse.webp"><meta property="og:url" content="https://mcenderry30.github.io/aeropulse/">
+<meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="gl" tabindex="0" aria-label="3D map. Drag to move, scroll or pinch to zoom, arrow keys to pan."></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<div id="load"><b>AeroPulse</b><span id="loadt">Loading the map</span><i><u id="loadb"></u></i></div>
+<header id="top"><div id="find"><label for="q" class="sr">Search flights, airports, airlines</label><input id="q" type="search" autocomplete="off" placeholder="Flight, airport or airline"><button id="listb" aria-label="Flights near the map centre"></button><div id="hits" hidden></div></div>
+<section id="strip" aria-label="Flight information" hidden></section><button id="mode"></button></header>
+<div id="side"><button id="compass" aria-label="Turn north up"></button><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="near" aria-label="Aircraft near me" hidden></button><button id="fol" aria-label="Follow the plane" hidden></button><button id="tilt" aria-label="Switch between flat and tilted">3D</button></div>
+<div id="camcap" hidden></div>
+<aside id="panel" hidden></aside>
+<nav id="dockw"><div id="tray" hidden></div><div id="dock"></div></nav>
+<section id="world" aria-label="Live World" hidden></section><div id="gl2" hidden><span></span><i><u></u></i></div><div id="gtray" hidden></div><div id="gbar"></div><div id="toast" role="status" hidden></div><div id="warn" role="status" hidden></div><div id="credit"></div>
+<script src="vendor/three.min.js"></script><script src="aeropulse.js"></script>
+</body></html>
