@@ -6,7 +6,7 @@
 <meta name="author" content="Leigh McEnderry">
 <meta property="og:title" content="AeroPulse flight tracker"><meta property="og:description" content="A 3D flight tracker on a satellite globe. Browser preview."><meta property="og:image" content="https://mcenderry30.github.io/img/aeropulse.webp"><meta property="og:url" content="https://mcenderry30.github.io/aeropulse/">
 <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="preload" href="data/airports.json" as="fetch" crossorigin><link rel="preload" href="data/routes.json" as="fetch" crossorigin><link rel="preload" href="data/cities.json" as="fetch" crossorigin><link rel="preload" href="data/coast.json" as="fetch" crossorigin><link rel="preload" href="data/borders.json" as="fetch" crossorigin><link rel="preload" href="aeropulse.js" as="script"><link rel="stylesheet" href="style.css"></head><body>
 <canvas id="gl" tabindex="0" aria-label="3D map. Drag to move, scroll or pinch to zoom, arrow keys to pan."></canvas><canvas id="ov" aria-hidden="true"></canvas>
 <div id="load"><b>AeroPulse</b><span id="loadt">Loading the map</span><i><u id="loadb"></u></i></div>
 <header id="top"><div id="find"><label for="q" class="sr">Search flights, airports, airlines</label><input id="q" type="search" autocomplete="off" placeholder="Flight, airport or airline"><button id="listb" aria-label="Flights near the map centre"></button><div id="hits" hidden></div></div>
